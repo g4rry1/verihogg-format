@@ -1132,3 +1132,9 @@ TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {
   EXPECT_NE(result.formatted_text.find("busy"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("} state;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, QueueDimensionDollarIsFormatted) {
+  const auto result = formatResult("module m; int q[$]; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("int q[$];"), std::string::npos);
+}
