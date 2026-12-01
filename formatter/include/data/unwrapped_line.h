@@ -36,6 +36,8 @@ struct UnwrappedLine {
   // Parsing recovered without recognizing a complete supported construct.
   // Layout policies must not erase this provenance.
   bool is_fallback = false;
+  // UDP truth table symbols are columns, not expression operators.
+  bool is_udp_table_row = false;
   PartitionPolicy partition_policy = PartitionPolicy::kAlwaysExpand;
   // Index of the ':' that terminates a case-item label (set by
   // TreeUnwrapper::parseCaseItem). Survives the label/begin merge because the
@@ -60,6 +62,7 @@ struct UnwrappedLine {
         .indentation_spaces = this->indentation_spaces,
         .nesting_level = this->nesting_level,
         .is_fallback = this->is_fallback,
+        .is_udp_table_row = this->is_udp_table_row,
         .partition_policy = this->partition_policy,
         .case_label_colon = this->case_label_colon,
     };
@@ -82,6 +85,7 @@ struct UnwrappedLine {
         .indentation_spaces = this->indentation_spaces,
         .nesting_level = this->nesting_level,
         .is_fallback = this->is_fallback,
+        .is_udp_table_row = this->is_udp_table_row,
         .partition_policy = this->partition_policy,
         .case_label_colon = this->case_label_colon,
     };

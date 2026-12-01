@@ -461,13 +461,13 @@ class SVParser {
                          .layout = BlockLayout::Simple};
       case TK::PrimitiveKeyword:
         return BlockSpec{.close_kind = TK::EndPrimitiveKeyword,
-                         .layout = BlockLayout::Opaque};
+                         .layout = BlockLayout::Structural};
       case TK::ConfigKeyword:
         return BlockSpec{.close_kind = TK::EndConfigKeyword,
                          .layout = BlockLayout::Opaque};
       case TK::TableKeyword:
         return BlockSpec{.close_kind = TK::EndTableKeyword,
-                         .layout = BlockLayout::Opaque};
+                         .layout = BlockLayout::Simple};
       default:
         return std::nullopt;
     }
@@ -1094,6 +1094,15 @@ class SVParser {
 
     if (matchingOpenFrame(peek().kind)) {
       parseOpenFrameClose();
+      return;
+    }
+
+    // UDP table entries are semicolon-delimited rows. Their symbolic fields
+    // do not need expression parsing to find logical line boundaries.
+    if (!block_stack_.empty() &&
+        block_stack_.back().close_kind == TK::EndTableKeyword) {
+      line_.is_udp_table_row = true;
+      consumeUntilSemi();
       return;
     }
 
