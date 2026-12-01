@@ -1290,3 +1290,10 @@ TEST_F(FormattingTest, WaitStatementAndWaitForkAreFormatted) {
   EXPECT_NE(result.formatted_text.find("wait fork;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("value = 2;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, XorGatePrimitiveIsFormatted) {
+  const auto result =
+      formatResult("module m; xor g1 (sum,a,b); endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("xor g1"), std::string::npos);
+}
