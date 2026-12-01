@@ -1255,3 +1255,11 @@ TEST_F(FormattingTest, BufGatePrimitiveIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("buf g1"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ForceStatementIsFormatted) {
+  const auto result =
+      formatResult("module m; initial force y=a; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("force y = a;"),
+            std::string::npos);
+}

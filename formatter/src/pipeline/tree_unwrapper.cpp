@@ -553,6 +553,7 @@ class SVParser {
       case TK::EventKeyword:
       case TK::DefParamKeyword:
       case TK::DisableKeyword:
+      case TK::ForceKeyword:
       case TK::AssignKeyword:
       case TK::OrKeyword:
       case TK::BufKeyword:
@@ -1201,6 +1202,7 @@ class SVParser {
       case TK::EventKeyword:
       case TK::DefParamKeyword:
       case TK::DisableKeyword:
+      case TK::ForceKeyword:
       case TK::BreakKeyword:
       case TK::ByteKeyword:
       case TK::GenVarKeyword:
