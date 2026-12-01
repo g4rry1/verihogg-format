@@ -458,7 +458,7 @@ class SVParser {
                          .layout = BlockLayout::Opaque};
       case TK::SpecifyKeyword:
         return BlockSpec{.close_kind = TK::EndSpecifyKeyword,
-                         .layout = BlockLayout::Opaque};
+                         .layout = BlockLayout::Simple};
       case TK::PrimitiveKeyword:
         return BlockSpec{.close_kind = TK::EndPrimitiveKeyword,
                          .layout = BlockLayout::Opaque};
@@ -547,6 +547,7 @@ class SVParser {
       case TK::IntegerKeyword:
       case TK::GenVarKeyword:
       case TK::ParameterKeyword:
+      case TK::SpecParamKeyword:
       case TK::LocalParamKeyword:
       case TK::TypedefKeyword:
       case TK::EnumKeyword:
@@ -1226,6 +1227,7 @@ class SVParser {
       case TK::LocalParamKeyword:
       case TK::LogicKeyword:
       case TK::ParameterKeyword:
+      case TK::SpecParamKeyword:
       case TK::ReturnKeyword:
       case TK::StringKeyword:
       case TK::TimeKeyword:

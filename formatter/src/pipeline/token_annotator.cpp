@@ -535,6 +535,9 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::UnbasedUnsizedLiteral:
       case TK::Apostrophe:
       case TK::ParameterKeyword:
+      case TK::SpecParamKeyword:
+      case TK::SpecifyKeyword:
+      case TK::EndSpecifyKeyword:
       case TK::LocalParamKeyword:
       case TK::GenVarKeyword:
       case TK::EndInterfaceKeyword:

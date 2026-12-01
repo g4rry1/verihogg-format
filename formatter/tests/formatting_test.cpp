@@ -1297,3 +1297,17 @@ TEST_F(FormattingTest, XorGatePrimitiveIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("xor g1"), std::string::npos);
 }
+
+TEST_F(FormattingTest, SpecifyBlockWithSpecparamsIsFormatted) {
+  const auto result = formatResult(
+      "module m; specify specparam tRise=150, tFall=200; "
+      "specparam tControl=40; endspecify endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("specify\n"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("specparam tRise"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("= 150, tFall = 200;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("specparam tControl = 40;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("endspecify\n"), std::string::npos);
+}
