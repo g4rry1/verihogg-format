@@ -1248,3 +1248,10 @@ TEST_F(FormattingTest, PureVirtualMethodPrototypeIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("int value;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, BufGatePrimitiveIsFormatted) {
+  const auto result =
+      formatResult("module m; buf g1 (y,a); endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("buf g1"), std::string::npos);
+}
