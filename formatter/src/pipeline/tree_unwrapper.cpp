@@ -1107,12 +1107,11 @@ class SVParser {
       return;
     }
 
-    // Attributes prefix the next statement. Keep the attribute on its own
-    // logical line so the following case / procedural block is dispatched by
-    // its keyword instead of being swallowed by a semicolon scan.
+    // Attributes prefix the next statement. Consume the balanced attribute
+    // before dispatching that statement, keeping both on the same logical
+    // line when its header or declaration ends at a semicolon.
     if (at(TK::OpenParenthesis) && at(TK::Star, 1)) {
       consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
-      addLine();
       if (!at(TK::EndOfFile)) {
         parseStatement();
       }
