@@ -41,6 +41,7 @@ enum class TokenType : uint8_t {
   // Operators
   kBinaryOperator,
   kUnaryOperator,
+  kPostfixOperator,
   kAssignmentOperator,
 
   // Delimiters

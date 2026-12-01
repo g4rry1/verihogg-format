@@ -1099,3 +1099,13 @@ TEST_F(FormattingTest, IndexedPartSelectPlusColonIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("data[base+:8]"), std::string::npos);
 }
+
+TEST_F(FormattingTest, PrefixAndPostfixIncrementAreFormatted) {
+  const auto result = formatResult(
+      "module m; initial begin ++i; i++; for (j=0; j<4; j++) i++; end "
+      "endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("++i;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("i++;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("j++"), std::string::npos);
+}

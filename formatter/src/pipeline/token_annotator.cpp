@@ -395,6 +395,11 @@ auto TokenAnnotator::determineTokenTypes(
         continue;
 
       // -- Potentially unary -------------------------------------------
+      case TK::DoublePlus:
+        ft.type = isOperand(prev_kind) ? TokenType::kPostfixOperator
+                                       : TokenType::kUnaryOperator;
+        continue;
+
       case TK::Plus:
       case TK::Minus:
       case TK::Star:
@@ -682,6 +687,9 @@ auto implSpacesRequired(TokenPair p) -> size_t {
     return 1;
   }
   if (left.type == TokenType::kUnaryOperator) {
+    return 0;
+  }
+  if (right.type == TokenType::kPostfixOperator) {
     return 0;
   }
   if (left.type == TokenType::kHash) {
