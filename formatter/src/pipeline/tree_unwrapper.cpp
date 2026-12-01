@@ -544,6 +544,7 @@ class SVParser {
       case TK::VarKeyword:
       case TK::RealKeyword:
       case TK::ShortIntKeyword:
+      case TK::LongIntKeyword:
       case TK::IntKeyword:
       case TK::IntegerKeyword:
       case TK::GenVarKeyword:
@@ -1289,6 +1290,7 @@ class SVParser {
       case TK::VarKeyword:
       case TK::RealKeyword:
       case TK::ShortIntKeyword:
+      case TK::LongIntKeyword:
       case TK::EventKeyword:
       case TK::ExternKeyword:
       case TK::DefParamKeyword:

@@ -1440,3 +1440,14 @@ TEST_F(FormattingTest, ReleaseStatementIsFormatted) {
   EXPECT_NE(result.formatted_text.find("if (done) release q;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, LongintDeclarationsAreFormatted) {
+  const auto result = formatResult(
+      "module m; longint signed a; longint unsigned b[2]; "
+      "initial begin a=1; b[0]=2; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("longint    signed      a;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("longint    unsigned    b[2];"),
+            std::string::npos);
+}
