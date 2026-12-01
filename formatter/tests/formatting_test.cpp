@@ -1176,3 +1176,11 @@ TEST_F(FormattingTest, EventDeclarationIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("event ready;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ClassExtendsClauseIsFormatted) {
+  const auto result =
+      formatResult("class Derived extends Base; int value; endclass\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("class Derived extends Base;"),
+            std::string::npos);
+}
