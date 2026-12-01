@@ -1232,6 +1232,10 @@ class SVParser {
         }
         break;
 
+      case TK::ConstraintKeyword:
+        parseConstraintBlock();
+        break;
+
       case TK::DefaultKeyword:
         if (!block_stack_.empty() &&
             block_stack_.back().close_kind == TK::EndClockingKeyword &&
@@ -1369,6 +1373,50 @@ class SVParser {
         return;
       }
       parseStatement();
+    }
+  }
+
+  // Constraint bodies have a brace boundary and semicolon-delimited items.
+  // Nested braces (for example a dist list or conditional body) stay within
+  // their item's logical line; the unwrapper does not parse the expressions.
+  auto parseConstraintBlock() -> void {
+    consumeInto(line_);  // constraint
+    while (!at(TK::OpenBrace) && !at(TK::Semicolon) &&
+           !at(TK::EndClassKeyword) && !at(TK::EndOfFile)) {
+      consumeInto(line_);
+    }
+    if (at(TK::Semicolon)) {
+      consumeInto(line_);  // extern constraint declaration
+      addLine();
+      return;
+    }
+    if (!at(TK::OpenBrace)) {
+      addLine();
+      return;
+    }
+
+    consumeInto(line_);
+    addLine();
+    ++indent_level_;
+    while (!at(TK::CloseBrace) && !at(TK::EndClassKeyword) &&
+           !at(TK::EndOfFile)) {
+      if (at(TK::OpenBrace)) {
+        consumeBalancedInto(TK::OpenBrace, TK::CloseBrace, line_);
+      } else if (at(TK::Semicolon)) {
+        consumeInto(line_);
+        addLine();
+      } else {
+        consumeInto(line_);
+      }
+    }
+    addLine();
+    --indent_level_;
+    if (at(TK::CloseBrace)) {
+      consumeInto(line_);
+      if (at(TK::Semicolon)) {
+        consumeInto(line_);
+      }
+      addLine();
     }
   }
 

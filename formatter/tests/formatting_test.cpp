@@ -1405,3 +1405,19 @@ TEST_F(FormattingTest, PrimitiveWithUdpTableIsFormatted) {
   EXPECT_NE(result.formatted_text.find("? * : ? : -;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("endprimitive"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ConstraintBlockIsFormatted) {
+  const auto result = formatResult(
+      "class a; rand int x; constraint c {x==0; x<5;} endclass\n"
+      "constraint a::c {x==1;}\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("constraint c {\n"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("    x == 0;\n"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("    x < 5;\n"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("constraint a::c {\n"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("  x == 1;\n"), std::string::npos);
+}
