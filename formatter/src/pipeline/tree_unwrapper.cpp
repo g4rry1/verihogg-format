@@ -866,13 +866,23 @@ class SVParser {
     return at(TK::AssertKeyword, offset) && at(TK::PropertyKeyword, offset + 1);
   }
 
+  [[nodiscard]] auto looksLikeImmediateAssertion(size_t offset = 0) const
+      -> bool {
+    return at(TK::AssertKeyword, offset) &&
+           (at(TK::OpenParenthesis, offset + 1) ||
+            (at(TK::FinalKeyword, offset + 1) &&
+             at(TK::OpenParenthesis, offset + 2)) ||
+            (at(TK::Hash, offset + 1) &&
+             at(TK::IntegerLiteral, offset + 2) &&
+             at(TK::OpenParenthesis, offset + 3)));
+  }
+
   [[nodiscard]] auto looksLikeSupportedLabeledStatement() const -> bool {
     if (!at(TK::Identifier) || !at(TK::Colon, 1)) {
       return false;
     }
 
-    if (looksLikePropertyAssertion(2) ||
-        (at(TK::AssertKeyword, 2) && at(TK::OpenParenthesis, 3))) {
+    if (looksLikePropertyAssertion(2) || looksLikeImmediateAssertion(2)) {
       return true;
     }
 
@@ -1181,7 +1191,7 @@ class SVParser {
         break;
 
       case TK::AssertKeyword:
-        if (looksLikePropertyAssertion() || at(TK::OpenParenthesis, 1)) {
+        if (looksLikePropertyAssertion() || looksLikeImmediateAssertion()) {
           parseAssertionStatement();
         } else {
           parseUnsupportedConstruct();
@@ -1283,6 +1293,11 @@ class SVParser {
   auto parseAssertionStatement() -> void {
     consumeInto(line_);  // assert
     if (at(TK::PropertyKeyword)) {
+      consumeInto(line_);
+    } else if (at(TK::FinalKeyword)) {
+      consumeInto(line_);  // deferred immediate assertion final action
+    } else if (at(TK::Hash)) {
+      consumeInto(line_);  // deferred immediate assertion delay
       consumeInto(line_);
     }
     consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);

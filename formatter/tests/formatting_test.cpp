@@ -1120,6 +1120,20 @@ TEST_F(FormattingTest, ImmediateAssertionIsFormatted) {
   EXPECT_NE(result.formatted_text.find("else x"), std::string::npos);
 }
 
+TEST_F(FormattingTest, DeferredImmediateAssertionIsFormatted) {
+  const auto result = formatResult(
+      "module m; logic a; assert #0 (a != 0); "
+      "assert final (a != 0); "
+      "initial begin A: assert #0 (a) else $error(\"bad\"); end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("assert #0 (a != 0);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("assert #0 (a) else $error"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("assert final (a != 0);"),
+            std::string::npos);
+}
+
 TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {
   const auto result = formatResult(
       "module m; enum logic [1:0] {idle, busy} state; endmodule\n");
