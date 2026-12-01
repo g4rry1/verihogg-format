@@ -1321,3 +1321,10 @@ TEST_F(FormattingTest, TimeunitDeclarationsAreFormatted) {
   EXPECT_NE(result.formatted_text.find("timeunit 1ns / 1ps;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, AndGatePrimitiveIsFormatted) {
+  const auto result =
+      formatResult("module m; and a1 (y,a,b); endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("and a1"), std::string::npos);
+}

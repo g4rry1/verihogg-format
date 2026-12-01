@@ -597,12 +597,8 @@ auto TokenAnnotator::determineTokenTypes(
         ft.type = TokenType::kGeneric;
         continue;
 
-      // `xor` is also a gate primitive; both are array reduction methods
-      // when they follow a dot (e.g. `b.and`).
+      // These are also array reduction methods after a dot (e.g. `b.and`).
       case TK::AndKeyword:
-        ft.type =
-            (prev_kind == TK::Dot) ? TokenType::kGeneric : TokenType::kUnknown;
-        continue;
       case TK::XorKeyword:
         ft.type = TokenType::kGeneric;
         continue;
