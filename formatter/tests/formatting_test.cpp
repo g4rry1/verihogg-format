@@ -1220,3 +1220,14 @@ TEST_F(FormattingTest, TimeDeclarationIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("time ticks;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, VirtualMethodAndInterfaceVariableAreFormatted) {
+  const auto result = formatResult(
+      "class C; virtual function void f(); endfunction "
+      "virtual interface bus_if bus; endclass\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("virtual function void f()"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("virtual interface bus_if bus;"),
+            std::string::npos);
+}
