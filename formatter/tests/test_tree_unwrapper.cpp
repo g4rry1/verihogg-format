@@ -730,6 +730,26 @@ TEST_F(TreeUnwrapperTest, ConstraintItemsStayWithinBraceBoundaries) {
   EXPECT_EQ(lines[10].tokens.front(), N(TK::CloseBrace, "}"));
 }
 
+TEST_F(TreeUnwrapperTest, RandsequenceProductionsKeepActionBlocksIntact) {
+  auto result = parseWithDiagnostics(
+      "function int F(); randsequence(main) "
+      "main: first second; first: { x = 1; }; "
+      "second: { x = x + 2; }; endsequence "
+      "return x; endfunction");
+
+  EXPECT_TRUE(result.warnings.empty());
+  const auto lines = snap(result.lines);
+  ASSERT_EQ(lines.size(), 8);
+  EXPECT_EQ(lines[1].tokens.front(), N(TK::RandSequenceKeyword, "randsequence"));
+  EXPECT_EQ(lines[2].tokens.back(), N(TK::Semicolon, ";"));
+  EXPECT_EQ(lines[3].tokens.front(), N(TK::Identifier, "first"));
+  EXPECT_EQ(lines[3].tokens.back(), N(TK::Semicolon, ";"));
+  EXPECT_EQ(lines[4].tokens.front(), N(TK::Identifier, "second"));
+  EXPECT_EQ(lines[5].tokens.front(), N(TK::EndSequenceKeyword, "endsequence"));
+  EXPECT_EQ(lines[6].tokens.front(), N(TK::ReturnKeyword, "return"));
+  EXPECT_EQ(lines[7].tokens.front(), N(TK::EndFunctionKeyword, "endfunction"));
+}
+
 TEST_F(TreeUnwrapperTest, ConditionalAlwaysFFBranchesShareBeginEndBody) {
   auto result = parseWithDiagnostics(
       "module m ();\n"

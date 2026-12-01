@@ -1460,3 +1460,18 @@ TEST_F(FormattingTest, NotGatePrimitiveIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("not (n, b);"), std::string::npos);
 }
+
+TEST_F(FormattingTest, RandsequenceProductionsAreFormatted) {
+  const auto result = formatResult(
+      "function int F(); int x; randsequence(main) "
+      "main:first second; first:{x=1;}; second:{x=x+2;}; "
+      "endsequence return x; endfunction\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("randsequence (main)\n"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("main : first second;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("first : {x = 1;};"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("endsequence\n"), std::string::npos);
+}

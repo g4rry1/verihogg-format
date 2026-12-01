@@ -393,6 +393,7 @@ class SVParser {
     BeginEnd,
     Fork,
     Case,
+    RandSequence,
     Opaque,
   };
 
@@ -441,6 +442,9 @@ class SVParser {
       case TK::CaseZKeyword:
         return BlockSpec{.close_kind = TK::EndCaseKeyword,
                          .layout = BlockLayout::Case};
+      case TK::RandSequenceKeyword:
+        return BlockSpec{.close_kind = TK::EndSequenceKeyword,
+                         .layout = BlockLayout::RandSequence};
       case TK::CoverGroupKeyword:
         return BlockSpec{.close_kind = TK::EndGroupKeyword,
                          .layout = BlockLayout::Opaque};
@@ -1168,6 +1172,9 @@ class SVParser {
         case BlockLayout::Case:
           parseCase(block->close_kind);
           break;
+        case BlockLayout::RandSequence:
+          parseRandSequenceBlock(block->close_kind);
+          break;
         case BlockLayout::Opaque:
           parseOpaqueBlock(block->close_kind);
           break;
@@ -1379,6 +1386,32 @@ class SVParser {
         return;
       }
       parseStatement();
+    }
+  }
+
+  // A production ends at a top-level semicolon. Action blocks use braces and
+  // may contain their own statements, so keep each action intact on its
+  // production line instead of parsing those statements here.
+  auto parseRandSequenceBlock(TK closeKw) -> void {
+    consumeInto(line_);  // randsequence
+    consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
+    addLine();
+    ++indent_level_;
+    while (!at(closeKw) && !at(TK::EndOfFile)) {
+      if (at(TK::OpenBrace)) {
+        consumeBalancedInto(TK::OpenBrace, TK::CloseBrace, line_);
+      } else if (at(TK::Semicolon)) {
+        consumeInto(line_);
+        addLine();
+      } else {
+        consumeInto(line_);
+      }
+    }
+    addLine();
+    --indent_level_;
+    if (at(closeKw)) {
+      consumeInto(line_);
+      addLine();
     }
   }
 
