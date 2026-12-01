@@ -1231,3 +1231,11 @@ TEST_F(FormattingTest, VirtualMethodAndInterfaceVariableAreFormatted) {
   EXPECT_NE(result.formatted_text.find("virtual interface bus_if bus;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, DisableStatementIsFormatted) {
+  const auto result = formatResult(
+      "module m; initial begin : work disable work; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("disable work;"),
+            std::string::npos);
+}
