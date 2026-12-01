@@ -281,9 +281,8 @@ auto TokenAnnotator::determineTokenTypes(
         continue;
 
       case TK::DefaultKeyword:
-        // A case-item label line starts with 'default' and ends with ':'.
-        ft.type = (label_colon && i == 0) ? TokenType::kDefaultKeyword
-                                          : TokenType::kUnknown;
+        // The colon after a default case item is optional.
+        ft.type = i == 0 ? TokenType::kDefaultKeyword : TokenType::kUnknown;
         continue;
 
       // -- Separators ----------------------------------------------------

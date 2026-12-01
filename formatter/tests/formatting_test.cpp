@@ -1251,3 +1251,12 @@ TEST_F(FormattingTest, ForceStatementIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("force y = a;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, DefaultCaseItemWithoutColonIsFormatted) {
+  const auto result = formatResult(
+      "module m; always @* begin casex(a) 1: b=1; default b=0; endcase "
+      "end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("default"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("b = 0;"), std::string::npos);
+}
