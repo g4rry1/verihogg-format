@@ -672,8 +672,9 @@ TEST_F(LineJoinerTest, TrailingBlockCommentBeforeElseRemainsABarrier) {
   EXPECT_EQ(formatText(once), once) << "Input: " << source;
 }
 
-TEST_F(LineJoinerTest, KeepsUnsupportedBodySeparate) {
-  EXPECT_EQ(formatText("if (a)\n  wait (b) f();"), "if (a)\n  wait (b) f();");
+TEST_F(LineJoinerTest, KeepsNestedWaitBodySeparate) {
+  EXPECT_EQ(formatText("if (a)\n  wait (b) f();"),
+            "if (a)\n  wait (b)\n    f();\n");
 }
 
 TEST_F(LineJoinerTest, SupportedJoiningPreservesTokensAndTrivia) {
