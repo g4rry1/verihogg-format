@@ -1214,3 +1214,9 @@ TEST_F(FormattingTest, TypeParameterIsFormatted) {
   EXPECT_NE(result.formatted_text.find("parameter type T = int"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, TimeDeclarationIsFormatted) {
+  const auto result = formatResult("module m; time ticks; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("time ticks;"), std::string::npos);
+}
