@@ -553,6 +553,7 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::EndTableKeyword:
       case TK::ClockingKeyword:
       case TK::EndClockingKeyword:
+      case TK::GlobalKeyword:
       case TK::RandSequenceKeyword:
       case TK::EndSequenceKeyword:
       case TK::SpecifyKeyword:

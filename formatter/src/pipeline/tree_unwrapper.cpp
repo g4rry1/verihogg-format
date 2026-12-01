@@ -577,6 +577,7 @@ class SVParser {
       case TK::AutomaticKeyword:
       case TK::RandKeyword:
       case TK::VirtualKeyword:
+      case TK::GlobalKeyword:
       case TK::PureKeyword:
       case TK::InterfaceKeyword:
       case TK::AlwaysKeyword:
@@ -1148,6 +1149,12 @@ class SVParser {
 
     if (at(TK::DefaultKeyword) && at(TK::ClockingKeyword, 1)) {
       consumeInto(line_);  // default clocking block prefix
+      parseNamedBlock(TK::EndClockingKeyword);
+      return;
+    }
+
+    if (at(TK::GlobalKeyword) && at(TK::ClockingKeyword, 1)) {
+      consumeInto(line_);  // global clocking block prefix
       parseNamedBlock(TK::EndClockingKeyword);
       return;
     }

@@ -1475,3 +1475,17 @@ TEST_F(FormattingTest, RandsequenceProductionsAreFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("endsequence\n"), std::string::npos);
 }
+
+TEST_F(FormattingTest, GlobalClockingBlocksAreFormatted) {
+  const auto result = formatResult(
+      "module m(input logic clk); "
+      "global clocking @(posedge clk); endclocking "
+      "global clocking ck1 @(negedge clk); input d; "
+      "endclocking endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("global clocking @(posedge clk);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("global clocking ck1 @(negedge clk);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("endclocking"), std::string::npos);
+}
