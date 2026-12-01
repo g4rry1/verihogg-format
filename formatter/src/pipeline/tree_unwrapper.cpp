@@ -529,7 +529,8 @@ class SVParser {
     if (block_stack_.empty()) {
       return kind == TK::ModuleKeyword || kind == TK::MacromoduleKeyword ||
              kind == TK::InterfaceKeyword || kind == TK::PackageKeyword ||
-             kind == TK::ProgramKeyword || kind == TK::Directive;
+             kind == TK::ProgramKeyword || kind == TK::TimeUnitKeyword ||
+             kind == TK::Directive;
     }
     switch (kind) {
       case TK::InputKeyword:
@@ -547,6 +548,7 @@ class SVParser {
       case TK::IntegerKeyword:
       case TK::GenVarKeyword:
       case TK::ParameterKeyword:
+      case TK::TimeUnitKeyword:
       case TK::SpecParamKeyword:
       case TK::LocalParamKeyword:
       case TK::TypedefKeyword:
@@ -1227,6 +1229,7 @@ class SVParser {
       case TK::LocalParamKeyword:
       case TK::LogicKeyword:
       case TK::ParameterKeyword:
+      case TK::TimeUnitKeyword:
       case TK::SpecParamKeyword:
       case TK::ReturnKeyword:
       case TK::StringKeyword:

@@ -1311,3 +1311,13 @@ TEST_F(FormattingTest, SpecifyBlockWithSpecparamsIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("endspecify\n"), std::string::npos);
 }
+
+TEST_F(FormattingTest, TimeunitDeclarationsAreFormatted) {
+  const auto result = formatResult(
+      "timeunit 100ps / 10ps; module m; timeunit 1ns / 1ps; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("timeunit 100ps / 10ps;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("timeunit 1ns / 1ps;"),
+            std::string::npos);
+}
