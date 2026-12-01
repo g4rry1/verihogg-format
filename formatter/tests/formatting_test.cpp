@@ -1162,3 +1162,11 @@ TEST_F(FormattingTest, AnonymousStructDeclarationIsFormatted) {
   EXPECT_NE(result.formatted_text.find("valid;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("} s;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, RandClassPropertyIsFormatted) {
+  const auto result =
+      formatResult("class C; rand int value; endclass\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("rand int value;"),
+            std::string::npos);
+}
