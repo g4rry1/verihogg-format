@@ -1421,3 +1421,12 @@ TEST_F(FormattingTest, ConstraintBlockIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("  x == 1;\n"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ImplicationAndEventTriggerArrowsAreFormatted) {
+  const auto result = formatResult(
+      "module m; event ev; int a,b,c; initial begin "
+      "c=a->b; ->ev; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("c = a -> b;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("-> ev;"), std::string::npos);
+}

@@ -586,6 +586,11 @@ auto TokenAnnotator::determineTokenTypes(
         ft.type = TokenType::kBinaryOperator;
         continue;
 
+      case TK::MinusArrow:  // implication or blocking event trigger
+        ft.type = isOperand(prev_kind) ? TokenType::kBinaryOperator
+                                       : TokenType::kGeneric;
+        continue;
+
       case TK::AssignKeyword:
         ft.type = TokenType::kAssignKeyword;
         continue;

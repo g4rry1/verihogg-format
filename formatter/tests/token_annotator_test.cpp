@@ -129,6 +129,30 @@ TEST_F(TokenAnnotatorTest, RecognizedGenericTokensAreNotUnknown) {
   }
 }
 
+TEST_F(TokenAnnotatorTest, ArrowDistinguishesImplicationAndEventTrigger) {
+  auto result = annotateWithDiagnostics(
+      "module m; event ev; int a, b, c; initial begin "
+      "c = a -> b; -> ev; end endmodule");
+  EXPECT_TRUE(result.warnings.empty());
+
+  size_t implication_count = 0;
+  size_t trigger_count = 0;
+  for (const auto& line : result.lines) {
+    for (const auto& token : line.tokens) {
+      if (token.token.kind != slang::parsing::TokenKind::MinusArrow) {
+        continue;
+      }
+      if (token.type == format::TokenType::kBinaryOperator) {
+        ++implication_count;
+      } else if (token.type == format::TokenType::kGeneric) {
+        ++trigger_count;
+      }
+    }
+  }
+  EXPECT_EQ(implication_count, 1U);
+  EXPECT_EQ(trigger_count, 1U);
+}
+
 TEST_F(TokenAnnotatorTest, DirectiveArgumentMustNotBreak) {
   auto lines = annotateTokens("`include \"file.svh\"");
   ASSERT_FALSE(lines.empty());
