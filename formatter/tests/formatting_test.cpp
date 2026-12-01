@@ -1134,6 +1134,18 @@ TEST_F(FormattingTest, DeferredImmediateAssertionIsFormatted) {
             std::string::npos);
 }
 
+TEST_F(FormattingTest, AttributedCaseKeepsDefaultItem) {
+  const auto result = formatResult(
+      "module m; initial begin (* full_case, parallel_case *) "
+      "case (a) 0: b=1; default: b=0; endcase end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("full_case, parallel_case"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("case (a)"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("default: b = 0;"),
+            std::string::npos);
+}
+
 TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {
   const auto result = formatResult(
       "module m; enum logic [1:0] {idle, busy} state; endmodule\n");

@@ -1107,6 +1107,18 @@ class SVParser {
       return;
     }
 
+    // Attributes prefix the next statement. Keep the attribute on its own
+    // logical line so the following case / procedural block is dispatched by
+    // its keyword instead of being swallowed by a semicolon scan.
+    if (at(TK::OpenParenthesis) && at(TK::Star, 1)) {
+      consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
+      addLine();
+      if (!at(TK::EndOfFile)) {
+        parseStatement();
+      }
+      return;
+    }
+
     // UDP table entries are semicolon-delimited rows. Their symbolic fields
     // do not need expression parsing to find logical line boundaries.
     if (!block_stack_.empty() &&
