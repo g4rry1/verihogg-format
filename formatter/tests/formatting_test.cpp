@@ -1184,3 +1184,10 @@ TEST_F(FormattingTest, ClassExtendsClauseIsFormatted) {
   EXPECT_NE(result.formatted_text.find("class Derived extends Base;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, ShortIntDeclarationIsFormatted) {
+  const auto result = formatResult("module m; shortint value; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("shortint value;"),
+            std::string::npos);
+}
