@@ -1092,3 +1092,10 @@ TEST_F(FormattingTest, OrEventSeparatorAndGatePrimitiveAreFormatted) {
   EXPECT_NE(result.formatted_text.find("@(a or b)"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("or g1"), std::string::npos);
 }
+
+TEST_F(FormattingTest, IndexedPartSelectPlusColonIsFormatted) {
+  const auto result =
+      formatResult("module m; assign y = data[base +: 8]; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("data[base+:8]"), std::string::npos);
+}
