@@ -1451,3 +1451,12 @@ TEST_F(FormattingTest, LongintDeclarationsAreFormatted) {
   EXPECT_NE(result.formatted_text.find("longint    unsigned    b[2];"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, NotGatePrimitiveIsFormatted) {
+  const auto result = formatResult(
+      "module m; wire y,n; not g1 (y,a); not (n,b); endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("not g1(y, a);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("not (n, b);"), std::string::npos);
+}
