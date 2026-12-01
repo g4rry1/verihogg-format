@@ -1109,3 +1109,15 @@ TEST_F(FormattingTest, PrefixAndPostfixIncrementAreFormatted) {
   EXPECT_NE(result.formatted_text.find("i++;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("j++"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ImmediateAssertionIsFormatted) {
+  const auto result = formatResult(
+      "module m; initial begin A: assert (a) else $error(\"bad\"); "
+      "assert (b) x=1; else x=0; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("assert (a) else $error"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("assert (b) x = 1;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("else x"), std::string::npos);
+}
