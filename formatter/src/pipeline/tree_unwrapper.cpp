@@ -548,6 +548,7 @@ class SVParser {
       case TK::LocalParamKeyword:
       case TK::TypedefKeyword:
       case TK::AssignKeyword:
+      case TK::OrKeyword:
       case TK::AlwaysKeyword:
       case TK::AlwaysCombKeyword:
       case TK::AlwaysFFKeyword:
@@ -1152,6 +1153,7 @@ class SVParser {
         break;
 
       case TK::AssignKeyword:
+      case TK::OrKeyword:
       case TK::InputKeyword:
       case TK::OutputKeyword:
       case TK::InOutKeyword:

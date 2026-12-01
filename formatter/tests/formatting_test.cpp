@@ -1084,3 +1084,11 @@ TEST_F(FormattingTest, RealDeclarationIsFormatted) {
   EXPECT_NE(result.formatted_text.find("  real value;\n"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, OrEventSeparatorAndGatePrimitiveAreFormatted) {
+  const auto result = formatResult(
+      "module m; always @(a or b) y=a; or g1 (z,a,b); endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("@(a or b)"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("or g1"), std::string::npos);
+}
