@@ -1572,7 +1572,11 @@ class SVParser {
     // optional @(sensitivity list)
     if (at(TK::At)) {
       consumeInto(line_);
-      consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
+      if (at(TK::Star)) {
+        consumeInto(line_);  // @* is a complete implicit sensitivity list.
+      } else {
+        consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
+      }
     }
     addLine();
 

@@ -401,7 +401,9 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::Or:
       case TK::Xor:
       case TK::XorTilde:
-        if (ctx.top() == Context::kIndex) {
+        if (kind == TK::Star && prev_kind == TK::At) {
+          ft.type = TokenType::kGeneric;
+        } else if (ctx.top() == Context::kIndex) {
           ft.type = TokenType::kIndexedOperator;
         } else if ((prev_kind == TK::Unknown &&
                     (kind == TK::And || kind == TK::Or || kind == TK::Xor)) ||

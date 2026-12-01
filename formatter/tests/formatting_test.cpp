@@ -1069,3 +1069,11 @@ TEST_F(FormattingTest, EndLabeledElseSameLineNormalize) {
   EXPECT_NE(out.find("else begin : blk_b"), std::string::npos);
   EXPECT_EQ(out.find("end : blk_a else"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ImplicitSensitivityListKeepsBeginEndBalanced) {
+  const auto result = formatResult(
+      "module m; reg b; always @* begin if(a) b=1; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("always @* begin"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("end\nendmodule"), std::string::npos);
+}
