@@ -1142,8 +1142,7 @@ TEST_F(FormattingTest, AttributedCaseKeepsDefaultItem) {
   EXPECT_NE(result.formatted_text.find("full_case, parallel_case"),
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("case (a)"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("default: b = 0;"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("default: b = 0;"), std::string::npos);
 }
 
 TEST_F(FormattingTest, DefaultClockingBlockIsFormatted) {
@@ -1156,6 +1155,16 @@ TEST_F(FormattingTest, DefaultClockingBlockIsFormatted) {
   EXPECT_NE(result.formatted_text.find("default input #10ns output #5ns;"),
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("endclocking"), std::string::npos);
+}
+
+TEST_F(FormattingTest, AssignmentPatternDefaultIsFormatted) {
+  const auto result = formatResult(
+      "module m; int a[2] = '{default:1}; "
+      "int b[2] = '{0:1, default:0}; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("default: 1"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("default: 0"), std::string::npos);
+  EXPECT_EQ(result.formatted_text.find("default :"), std::string::npos);
 }
 
 TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {

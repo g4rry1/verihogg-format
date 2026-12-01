@@ -87,6 +87,7 @@ enum class Context : uint8_t {
   kIndex,
   kInstancePorts,
   kConcatenation,
+  kAssignmentPattern,
   kCaseBody,
 };
 
@@ -281,8 +282,13 @@ auto TokenAnnotator::determineTokenTypes(
         continue;
 
       case TK::DefaultKeyword:
-        // The colon after a default case item is optional.
-        ft.type = i == 0 ? TokenType::kDefaultKeyword : TokenType::kUnknown;
+        // Case-item labels start a logical line. Assignment-pattern defaults
+        // can also appear after an opening brace or a preceding item.
+        ft.type = (i == 0 || (ctx.top() == Context::kAssignmentPattern &&
+                              i + 1 < tokens.size() &&
+                              tokens[i + 1].token.kind == TK::Colon))
+                      ? TokenType::kDefaultKeyword
+                      : TokenType::kUnknown;
         continue;
 
       // -- Separators ----------------------------------------------------
@@ -293,6 +299,9 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::Colon:
         if (label_colon && i == *label_colon) {
           ft.type = TokenType::kCaseLabelColon;
+        } else if (ctx.top() == Context::kAssignmentPattern &&
+                   prev_kind == TK::DefaultKeyword) {
+          ft.type = TokenType::kAssignmentPatternColon;
         } else {
           ft.type = (ctx.top() == Context::kIndex) ? TokenType::kRangeColon
                                                    : TokenType::kColon;
@@ -465,7 +474,8 @@ auto TokenAnnotator::determineTokenTypes(
 
       case TK::OpenBrace:
         ft.type = TokenType::kGeneric;
-        if (ctx.top() == Context::kConcatenation &&
+        if ((ctx.top() == Context::kConcatenation ||
+             ctx.top() == Context::kAssignmentPattern) &&
             (prev_kind == TK::IntegerLiteral || prev_kind == TK::Identifier ||
              prev_kind == TK::CloseParenthesis ||
              prev_type == TokenType::kMacroUsage)) {
@@ -518,7 +528,7 @@ auto TokenAnnotator::determineTokenTypes(
 
       case TK::ApostropheOpenBrace:
         ft.type = TokenType::kGeneric;
-        ctx.push(Context::kConcatenation);
+        ctx.push(Context::kAssignmentPattern);
         continue;
 
       case TK::Dollar:
@@ -734,8 +744,9 @@ auto implSpacesRequired(TokenPair p) -> size_t {
       left.type == TokenType::kIndexedOperator) {
     return 0;
   }
-  // Case item: no whitespace before the label colon, one space after it.
-  if (right.type == TokenType::kCaseLabelColon) {
+  // Case-item and assignment-pattern default labels have no preceding space.
+  if (right.type == TokenType::kCaseLabelColon ||
+      right.type == TokenType::kAssignmentPatternColon) {
     return 0;
   }
   if (right.token.kind == TK::OpenBracket &&

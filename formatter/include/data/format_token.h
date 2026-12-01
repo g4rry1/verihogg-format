@@ -47,10 +47,11 @@ enum class TokenType : uint8_t {
   // Delimiters
   kSemicolon,
   kColon,
-  kRangeColon,            // ':' in [...]
-  kCaseLabelColon,        // ':' terminating a case-item label line
-  kReplicationOpenBrace,  // '{' in {N{...}}
-  kIndexedOperator,       // -, +, *, /, ... in [...]
+  kRangeColon,              // ':' in [...]
+  kCaseLabelColon,          // ':' terminating a case-item label line
+  kAssignmentPatternColon,  // ':' after default in an assignment pattern
+  kReplicationOpenBrace,    // '{' in {N{...}}
+  kIndexedOperator,         // -, +, *, /, ... in [...]
   kComma,
   kDot,
   kHash,
