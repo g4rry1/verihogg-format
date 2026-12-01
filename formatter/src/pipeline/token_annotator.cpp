@@ -543,6 +543,7 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::StaticKeyword:
       case TK::AutomaticKeyword:
       case TK::VirtualKeyword:
+      case TK::PureKeyword:
       case TK::ExtendsKeyword:
       case TK::TypeKeyword:
       case TK::ReturnKeyword:

@@ -1239,3 +1239,12 @@ TEST_F(FormattingTest, DisableStatementIsFormatted) {
   EXPECT_NE(result.formatted_text.find("disable work;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, PureVirtualMethodPrototypeIsFormatted) {
+  const auto result = formatResult(
+      "class C; pure virtual function void f(); int value; endclass\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("pure virtual function void f();"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("int value;"), std::string::npos);
+}
