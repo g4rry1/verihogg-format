@@ -1198,3 +1198,11 @@ TEST_F(FormattingTest, IndexedPartSelectMinusColonIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("data[base-:8]"), std::string::npos);
 }
+
+TEST_F(FormattingTest, DefparamStatementIsFormatted) {
+  const auto result =
+      formatResult("module m; child u(); defparam u.W=8; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("defparam u.W = 8;"),
+            std::string::npos);
+}

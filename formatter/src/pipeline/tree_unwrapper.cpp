@@ -551,6 +551,7 @@ class SVParser {
       case TK::EnumKeyword:
       case TK::StructKeyword:
       case TK::EventKeyword:
+      case TK::DefParamKeyword:
       case TK::AssignKeyword:
       case TK::OrKeyword:
       case TK::StaticKeyword:
@@ -1179,6 +1180,7 @@ class SVParser {
       case TK::RealKeyword:
       case TK::ShortIntKeyword:
       case TK::EventKeyword:
+      case TK::DefParamKeyword:
       case TK::BreakKeyword:
       case TK::ByteKeyword:
       case TK::GenVarKeyword:
