@@ -1260,3 +1260,14 @@ TEST_F(FormattingTest, DefaultCaseItemWithoutColonIsFormatted) {
   EXPECT_NE(result.formatted_text.find("default"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("b = 0;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ExternMethodPrototypeIsFormatted) {
+  const auto result = formatResult(
+      "module m; class C; extern function void f(int value); endclass "
+      "function void C::f(int value); $display(value); endfunction endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("extern function void f(int value);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("function void C::f(int value);"),
+            std::string::npos);
+}
