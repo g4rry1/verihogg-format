@@ -1207,6 +1207,23 @@ class SVParser {
         parseIf();
         break;
 
+      case TK::Hash:
+        // A procedural delay prefixes the following statement. Keep the
+        // prefix on that statement's logical line, including when it starts
+        // a nested if or begin/end block.
+        consumeInto(line_);
+        if (at(TK::OpenParenthesis)) {
+          consumeBalancedInto(TK::OpenParenthesis, TK::CloseParenthesis, line_);
+        } else if (!at(TK::EndOfFile)) {
+          consumeInto(line_);
+        }
+        if (!at(TK::EndOfFile)) {
+          parseStatement();
+        } else {
+          addLine();
+        }
+        break;
+
       case TK::AssertKeyword:
         if (looksLikePropertyAssertion() || looksLikeImmediateAssertion()) {
           parseAssertionStatement();

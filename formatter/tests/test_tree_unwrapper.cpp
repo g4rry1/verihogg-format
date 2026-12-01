@@ -685,6 +685,31 @@ TEST_F(TreeUnwrapperTest, AlwaysFFHeaderOnOwnLine) {
   EXPECT_EQ(snap(lines), expected);
 }
 
+TEST_F(TreeUnwrapperTest, ProceduralDelayKeepsNestedBlockBoundaries) {
+  auto result = parseWithDiagnostics(
+      "module m; initial begin\n"
+      "  #1 if (ready) begin\n"
+      "    $display(\"ready\");\n"
+      "  end\n"
+      "  #(2) begin\n"
+      "    done = 1;\n"
+      "  end\n"
+      "end endmodule\n");
+
+  EXPECT_TRUE(result.warnings.empty());
+  const auto lines = snap(result.lines);
+  ASSERT_EQ(lines.size(), 10);
+  EXPECT_EQ(lines[2].tokens.front(), N(TK::Hash, "#"));
+  EXPECT_EQ(lines[2].tokens.at(2), N(TK::IfKeyword, "if"));
+  EXPECT_EQ(lines[2].tokens.back(), N(TK::BeginKeyword, "begin"));
+  EXPECT_EQ(lines[4].tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines[5].tokens.front(), N(TK::Hash, "#"));
+  EXPECT_EQ(lines[5].tokens.back(), N(TK::BeginKeyword, "begin"));
+  EXPECT_EQ(lines[7].tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines[8].tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines[9].tokens.front(), N(TK::EndModuleKeyword, "endmodule"));
+}
+
 TEST_F(TreeUnwrapperTest, ConditionalAlwaysFFBranchesShareBeginEndBody) {
   auto result = parseWithDiagnostics(
       "module m ();\n"
