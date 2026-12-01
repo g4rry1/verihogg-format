@@ -1206,3 +1206,11 @@ TEST_F(FormattingTest, DefparamStatementIsFormatted) {
   EXPECT_NE(result.formatted_text.find("defparam u.W = 8;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, TypeParameterIsFormatted) {
+  const auto result =
+      formatResult("module m #(parameter type T=int)(); T value; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("parameter type T = int"),
+            std::string::npos);
+}
