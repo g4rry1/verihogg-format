@@ -541,6 +541,8 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::EndPrimitiveKeyword:
       case TK::TableKeyword:
       case TK::EndTableKeyword:
+      case TK::ClockingKeyword:
+      case TK::EndClockingKeyword:
       case TK::SpecifyKeyword:
       case TK::EndSpecifyKeyword:
       case TK::LocalParamKeyword:

@@ -452,7 +452,7 @@ class SVParser {
                          .layout = BlockLayout::Opaque};
       case TK::ClockingKeyword:
         return BlockSpec{.close_kind = TK::EndClockingKeyword,
-                         .layout = BlockLayout::Opaque};
+                         .layout = BlockLayout::Named};
       case TK::CheckerKeyword:
         return BlockSpec{.close_kind = TK::EndCheckerKeyword,
                          .layout = BlockLayout::Opaque};
@@ -1140,6 +1140,12 @@ class SVParser {
       return;
     }
 
+    if (at(TK::DefaultKeyword) && at(TK::ClockingKeyword, 1)) {
+      consumeInto(line_);  // default clocking block prefix
+      parseNamedBlock(TK::EndClockingKeyword);
+      return;
+    }
+
     if (const auto block = blockSpec(peek().kind)) {
       switch (block->layout) {
         case BlockLayout::Structural:
@@ -1205,6 +1211,16 @@ class SVParser {
       case TK::AssertKeyword:
         if (looksLikePropertyAssertion() || looksLikeImmediateAssertion()) {
           parseAssertionStatement();
+        } else {
+          parseUnsupportedConstruct();
+        }
+        break;
+
+      case TK::DefaultKeyword:
+        if (!block_stack_.empty() &&
+            block_stack_.back().close_kind == TK::EndClockingKeyword &&
+            (at(TK::InputKeyword, 1) || at(TK::OutputKeyword, 1))) {
+          consumeUntilSemi();
         } else {
           parseUnsupportedConstruct();
         }

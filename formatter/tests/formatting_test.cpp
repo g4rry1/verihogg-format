@@ -1146,6 +1146,18 @@ TEST_F(FormattingTest, AttributedCaseKeepsDefaultItem) {
             std::string::npos);
 }
 
+TEST_F(FormattingTest, DefaultClockingBlockIsFormatted) {
+  const auto result = formatResult(
+      "module m(input clk); default clocking @ (posedge clk); "
+      "default input #10ns output #5ns; endclocking endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("default clocking @(posedge clk);"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("default input #10ns output #5ns;"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("endclocking"), std::string::npos);
+}
+
 TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {
   const auto result = formatResult(
       "module m; enum logic [1:0] {idle, busy} state; endmodule\n");
