@@ -1149,3 +1149,16 @@ TEST_F(FormattingTest, AutomaticLifetimeQualifierIsFormatted) {
   EXPECT_NE(result.formatted_text.find("automatic int x;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, AnonymousStructDeclarationIsFormatted) {
+  const auto result = formatResult(
+      "module m; struct packed {logic [7:0] data; logic valid;} s; "
+      "endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("struct packed {"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("logic [7:0]"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("data;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("valid;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("} s;"), std::string::npos);
+}
