@@ -559,6 +559,7 @@ class SVParser {
       case TK::DefParamKeyword:
       case TK::DisableKeyword:
       case TK::ForceKeyword:
+      case TK::ReleaseKeyword:
       case TK::WaitKeyword:
       case TK::SuperKeyword:
       case TK::AssignKeyword:
@@ -1293,6 +1294,7 @@ class SVParser {
       case TK::DefParamKeyword:
       case TK::DisableKeyword:
       case TK::ForceKeyword:
+      case TK::ReleaseKeyword:
       case TK::SuperKeyword:
       case TK::BreakKeyword:
       case TK::ByteKeyword:

@@ -1430,3 +1430,13 @@ TEST_F(FormattingTest, ImplicationAndEventTriggerArrowsAreFormatted) {
   EXPECT_NE(result.formatted_text.find("c = a -> b;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("-> ev;"), std::string::npos);
 }
+
+TEST_F(FormattingTest, ReleaseStatementIsFormatted) {
+  const auto result = formatResult(
+      "module m; logic q; initial begin force q=1; "
+      "release q; if (done) release q; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("release q;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("if (done) release q;"),
+            std::string::npos);
+}
