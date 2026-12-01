@@ -1264,7 +1264,8 @@ TEST_F(FormattingTest, DefaultCaseItemWithoutColonIsFormatted) {
 TEST_F(FormattingTest, ExternMethodPrototypeIsFormatted) {
   const auto result = formatResult(
       "module m; class C; extern function void f(int value); endclass "
-      "function void C::f(int value); $display(value); endfunction endmodule\n");
+      "function void C::f(int value); $display(value); endfunction "
+      "endmodule\n");
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("extern function void f(int value);"),
             std::string::npos);
@@ -1292,8 +1293,7 @@ TEST_F(FormattingTest, WaitStatementAndWaitForkAreFormatted) {
 }
 
 TEST_F(FormattingTest, XorGatePrimitiveIsFormatted) {
-  const auto result =
-      formatResult("module m; xor g1 (sum,a,b); endmodule\n");
+  const auto result = formatResult("module m; xor g1 (sum,a,b); endmodule\n");
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("xor g1"), std::string::npos);
 }
@@ -1323,8 +1323,7 @@ TEST_F(FormattingTest, TimeunitDeclarationsAreFormatted) {
 }
 
 TEST_F(FormattingTest, AndGatePrimitiveIsFormatted) {
-  const auto result =
-      formatResult("module m; and a1 (y,a,b); endmodule\n");
+  const auto result = formatResult("module m; and a1 (y,a,b); endmodule\n");
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("and a1"), std::string::npos);
 }
@@ -1334,8 +1333,7 @@ TEST_F(FormattingTest, UniqueCaseIsFormatted) {
       "module m; initial begin unique case (a) 0: b=1; "
       "default: b=0; endcase end endmodule\n");
   EXPECT_TRUE(result.warnings.empty());
-  EXPECT_NE(result.formatted_text.find("unique case (a)"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("unique case (a)"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("endcase"), std::string::npos);
 }
 
@@ -1345,8 +1343,7 @@ TEST_F(FormattingTest, SuperMethodCallIsFormatted) {
       "class B extends A; function new(int x); super.new(x+1); "
       "endfunction endclass\n");
   EXPECT_TRUE(result.warnings.empty());
-  EXPECT_NE(result.formatted_text.find("super.new(x + 1);"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("super.new(x + 1);"), std::string::npos);
 }
 
 TEST_F(FormattingTest, PrimitiveWithUdpTableIsFormatted) {
@@ -1355,11 +1352,9 @@ TEST_F(FormattingTest, PrimitiveWithUdpTableIsFormatted) {
       "initial q=1'b1; table r 0 : ? : 0; ? * : ? : -; "
       "endtable endprimitive\n");
   EXPECT_TRUE(result.warnings.empty());
-  EXPECT_NE(result.formatted_text.find("primitive dff1"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("primitive dff1"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("table\n"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("r 0 : ? : 0;"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("? * : ? : -;"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("? * : ? : -;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("endprimitive"), std::string::npos);
 }
