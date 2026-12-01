@@ -1191,3 +1191,10 @@ TEST_F(FormattingTest, ShortIntDeclarationIsFormatted) {
   EXPECT_NE(result.formatted_text.find("shortint value;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, IndexedPartSelectMinusColonIsFormatted) {
+  const auto result =
+      formatResult("module m; assign y = data[base -: 8]; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("data[base-:8]"), std::string::npos);
+}

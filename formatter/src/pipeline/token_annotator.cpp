@@ -390,6 +390,7 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::Percent:
       case TK::DoubleStar:
       case TK::PlusColon:
+      case TK::MinusColon:
         ft.type = (ctx.top() == Context::kIndex) ? TokenType::kIndexedOperator
                                                  : TokenType::kBinaryOperator;
         continue;
