@@ -1280,3 +1280,13 @@ TEST_F(FormattingTest, VarDeclarationAndForInitializerAreFormatted) {
   EXPECT_NE(result.formatted_text.find("var int count;"), std::string::npos);
   EXPECT_NE(result.formatted_text.find("var int i = 0"), std::string::npos);
 }
+
+TEST_F(FormattingTest, WaitStatementAndWaitForkAreFormatted) {
+  const auto result = formatResult(
+      "module m; initial begin wait (ready) #10 value=1; wait fork; "
+      "value=2; end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("wait (ready)"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("wait fork;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("value = 2;"), std::string::npos);
+}
