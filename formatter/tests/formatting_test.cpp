@@ -1338,3 +1338,13 @@ TEST_F(FormattingTest, UniqueCaseIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("endcase"), std::string::npos);
 }
+
+TEST_F(FormattingTest, SuperMethodCallIsFormatted) {
+  const auto result = formatResult(
+      "class A; function new(int x); endfunction endclass "
+      "class B extends A; function new(int x); super.new(x+1); "
+      "endfunction endclass\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("super.new(x + 1);"),
+            std::string::npos);
+}
