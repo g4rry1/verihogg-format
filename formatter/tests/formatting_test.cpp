@@ -1271,3 +1271,12 @@ TEST_F(FormattingTest, ExternMethodPrototypeIsFormatted) {
   EXPECT_NE(result.formatted_text.find("function void C::f(int value);"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, VarDeclarationAndForInitializerAreFormatted) {
+  const auto result = formatResult(
+      "module m; var int count; initial for (var int i=0; i<4; i++) "
+      "count+=i; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("var int count;"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("var int i = 0"), std::string::npos);
+}

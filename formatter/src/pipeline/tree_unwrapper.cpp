@@ -540,6 +540,7 @@ class SVParser {
       case TK::RegKeyword:
       case TK::LogicKeyword:
       case TK::BitKeyword:
+      case TK::VarKeyword:
       case TK::RealKeyword:
       case TK::ShortIntKeyword:
       case TK::IntKeyword:
@@ -1198,6 +1199,7 @@ class SVParser {
       case TK::WireKeyword:
       case TK::RegKeyword:
       case TK::BitKeyword:
+      case TK::VarKeyword:
       case TK::RealKeyword:
       case TK::ShortIntKeyword:
       case TK::EventKeyword:
