@@ -525,7 +525,7 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::Dollar:
         // Queue dimensions and unbounded ranges use '$' inside brackets.
         ft.type = ctx.top() == Context::kIndex ? TokenType::kGeneric
-                                                : TokenType::kUnknown;
+                                               : TokenType::kUnknown;
         continue;
 
       // Recognized tokens handled by the general spacing rules.
