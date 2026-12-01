@@ -582,6 +582,7 @@ class SVParser {
       case TK::CaseKeyword:
       case TK::CaseXKeyword:
       case TK::CaseZKeyword:
+      case TK::UniqueKeyword:
       case TK::ForKeyword:
       case TK::ForeachKeyword:
       case TK::WhileKeyword:
@@ -1138,6 +1139,7 @@ class SVParser {
       case TK::StaticKeyword:
       case TK::AutomaticKeyword:
       case TK::RandKeyword:
+      case TK::UniqueKeyword:
         consumeInto(line_);
         parseStatement();
         break;

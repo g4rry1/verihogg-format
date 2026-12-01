@@ -1328,3 +1328,13 @@ TEST_F(FormattingTest, AndGatePrimitiveIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("and a1"), std::string::npos);
 }
+
+TEST_F(FormattingTest, UniqueCaseIsFormatted) {
+  const auto result = formatResult(
+      "module m; initial begin unique case (a) 0: b=1; "
+      "default: b=0; endcase end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("unique case (a)"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("endcase"), std::string::npos);
+}
