@@ -1170,3 +1170,9 @@ TEST_F(FormattingTest, RandClassPropertyIsFormatted) {
   EXPECT_NE(result.formatted_text.find("rand int value;"),
             std::string::npos);
 }
+
+TEST_F(FormattingTest, EventDeclarationIsFormatted) {
+  const auto result = formatResult("module m; event ready; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("event ready;"), std::string::npos);
+}
