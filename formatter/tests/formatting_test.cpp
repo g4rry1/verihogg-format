@@ -1121,3 +1121,14 @@ TEST_F(FormattingTest, ImmediateAssertionIsFormatted) {
             std::string::npos);
   EXPECT_NE(result.formatted_text.find("else x"), std::string::npos);
 }
+
+TEST_F(FormattingTest, AnonymousEnumDeclarationIsFormatted) {
+  const auto result =
+      formatResult("module m; enum logic [1:0] {idle, busy} state; endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("enum logic [1:0] {"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("idle,"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("busy"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("} state;"), std::string::npos);
+}

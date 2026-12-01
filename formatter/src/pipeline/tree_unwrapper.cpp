@@ -547,6 +547,7 @@ class SVParser {
       case TK::ParameterKeyword:
       case TK::LocalParamKeyword:
       case TK::TypedefKeyword:
+      case TK::EnumKeyword:
       case TK::AssignKeyword:
       case TK::OrKeyword:
       case TK::AlwaysKeyword:
@@ -1179,6 +1180,7 @@ class SVParser {
         break;
 
       case TK::TypedefKeyword:
+      case TK::EnumKeyword:
         parseTypedef();
         break;
 
