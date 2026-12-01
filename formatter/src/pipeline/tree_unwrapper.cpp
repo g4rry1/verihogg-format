@@ -550,6 +550,8 @@ class SVParser {
       case TK::EnumKeyword:
       case TK::AssignKeyword:
       case TK::OrKeyword:
+      case TK::StaticKeyword:
+      case TK::AutomaticKeyword:
       case TK::AlwaysKeyword:
       case TK::AlwaysCombKeyword:
       case TK::AlwaysFFKeyword:
@@ -1114,6 +1116,12 @@ class SVParser {
     }
 
     switch (peek().kind) {
+      case TK::StaticKeyword:
+      case TK::AutomaticKeyword:
+        consumeInto(line_);
+        parseStatement();
+        break;
+
       case TK::AlwaysKeyword:
       case TK::AlwaysCombKeyword:
       case TK::AlwaysFFKeyword:

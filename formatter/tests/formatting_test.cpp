@@ -1138,3 +1138,14 @@ TEST_F(FormattingTest, QueueDimensionDollarIsFormatted) {
   EXPECT_TRUE(result.warnings.empty());
   EXPECT_NE(result.formatted_text.find("int q[$];"), std::string::npos);
 }
+
+TEST_F(FormattingTest, AutomaticLifetimeQualifierIsFormatted) {
+  const auto result = formatResult(
+      "module m; function automatic int f(); return 1; endfunction "
+      "initial begin automatic int x; x=f(); end endmodule\n");
+  EXPECT_TRUE(result.warnings.empty());
+  EXPECT_NE(result.formatted_text.find("function automatic int f()"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("automatic int x;"),
+            std::string::npos);
+}
