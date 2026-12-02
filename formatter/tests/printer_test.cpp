@@ -84,6 +84,18 @@ TEST_F(PrinterTest, FormatsSoftConstraintWithoutWarning) {
   EXPECT_TRUE(result.warnings.empty());
 }
 
+TEST_F(PrinterTest, FormatsInsideSetMembershipWithoutWarning) {
+  const std::string source =
+      "class c; rand int x; constraint c1 { x inside {3, 10}; } endclass\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto result = format::format(tokens, format::FormatStyle::defaults(),
+                                     ctx.source_text());
+  EXPECT_NE(result.formatted_text.find("x inside {3, 10};"),
+            std::string::npos);
+  EXPECT_TRUE(result.warnings.empty());
+}
+
 TEST_F(PrinterTest, KeepsWhitespaceAfterEscapedIdentifiers) {
   EXPECT_EQ(formatText("module m; reg \\foo ; assign x = \\foo ; endmodule"),
             "module m;\n"
@@ -355,12 +367,12 @@ TEST_F(PrinterTest, PreservesUntilNewLineAfterInvalidAnnotation) {
 TEST_F(PrinterTest, PreservesUnhandledAnnotationTokenAndResumes) {
   EXPECT_EQ(formatText("module m;\n"
                        "  logic   a ;\n"
-                       "  assign y  = a inside {1, 2}; // unsupported\n"
+                       "  assign y  = a matches b; // unsupported\n"
                        "  logic   b ;\n"
                        "endmodule\n"),
             "module m;\n"
             "  logic a;\n"
-            "  assign y  = a inside {1, 2}; // unsupported\n"
+            "  assign y  = a matches b; // unsupported\n"
             "  logic b;\n"
             "endmodule\n");
 }

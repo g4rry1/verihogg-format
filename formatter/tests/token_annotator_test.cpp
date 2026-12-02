@@ -94,7 +94,7 @@ TEST_F(TokenAnnotatorTest, BalancedExpressionRemainsFormattable) {
 TEST_F(TokenAnnotatorTest, UnhandledTokenBecomesOpaqueWithWarning) {
   auto result = annotateWithDiagnostics(
       "module m;\n"
-      "  assign y  = a inside {1, 2}; // unsupported\n"
+      "  assign y  = a matches b; // unsupported\n"
       "  logic   b ;\n"
       "endmodule\n");
   ASSERT_EQ(result.warnings.size(), 1U);
@@ -104,7 +104,7 @@ TEST_F(TokenAnnotatorTest, UnhandledTokenBecomesOpaqueWithWarning) {
   ASSERT_EQ(result.lines.size(), 5U);
   EXPECT_TRUE(result.lines.at(1).is_opaque);
   EXPECT_EQ(result.lines.at(1).raw_text,
-            "\n  assign y  = a inside {1, 2}; // unsupported\n");
+            "\n  assign y  = a matches b; // unsupported\n");
   EXPECT_FALSE(result.lines.at(2).is_opaque);
   for (const auto& token : result.lines.at(2).tokens) {
     EXPECT_NE(token.type, format::TokenType::kUnknown);
