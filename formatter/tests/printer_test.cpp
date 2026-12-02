@@ -34,6 +34,17 @@ TEST_F(PrinterTest, PrintsFormattedCode) {
             "endmodule\n");
 }
 
+TEST_F(PrinterTest, FormatsThisMemberAccessWithoutWarning) {
+  const std::string source =
+      "class item; int value; function void set(int x); this.value=x; endfunction endclass\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto result = format::format(tokens, format::FormatStyle::defaults(),
+                                     ctx.source_text());
+  EXPECT_NE(result.formatted_text.find("this.value = x;"), std::string::npos);
+  EXPECT_TRUE(result.warnings.empty());
+}
+
 TEST_F(PrinterTest, KeepsWhitespaceAfterEscapedIdentifiers) {
   EXPECT_EQ(formatText("module m; reg \\foo ; assign x = \\foo ; endmodule"),
             "module m;\n"

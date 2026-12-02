@@ -1314,6 +1314,7 @@ class SVParser {
       case TK::ForceKeyword:
       case TK::ReleaseKeyword:
       case TK::SuperKeyword:
+      case TK::ThisKeyword:
       case TK::BreakKeyword:
       case TK::ByteKeyword:
       case TK::GenVarKeyword:
