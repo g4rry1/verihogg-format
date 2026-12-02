@@ -45,6 +45,17 @@ TEST_F(PrinterTest, FormatsThisMemberAccessWithoutWarning) {
   EXPECT_TRUE(result.warnings.empty());
 }
 
+TEST_F(PrinterTest, FormatsNullLiteralWithoutWarning) {
+  const std::string source =
+      "module m; class item; endclass item handle; initial handle=null; endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto result = format::format(tokens, format::FormatStyle::defaults(),
+                                     ctx.source_text());
+  EXPECT_NE(result.formatted_text.find("handle = null;"), std::string::npos);
+  EXPECT_TRUE(result.warnings.empty());
+}
+
 TEST_F(PrinterTest, KeepsWhitespaceAfterEscapedIdentifiers) {
   EXPECT_EQ(formatText("module m; reg \\foo ; assign x = \\foo ; endmodule"),
             "module m;\n"

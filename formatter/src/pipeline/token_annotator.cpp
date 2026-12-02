@@ -70,6 +70,7 @@ struct Penalty {
     case TK::TimeLiteral:
     case TK::StringLiteral:
     case TK::ThisKeyword:
+    case TK::NullKeyword:
     case TK::CloseParenthesis:
     case TK::CloseBracket:
     case TK::CloseBrace:
@@ -568,6 +569,7 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::WaitKeyword:
       case TK::SuperKeyword:
       case TK::ThisKeyword:
+      case TK::NullKeyword:
       case TK::BufKeyword:
       case TK::NotKeyword:
       case TK::ForceKeyword:
