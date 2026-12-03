@@ -550,10 +550,6 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::ParameterKeyword:
       case TK::TimeUnitKeyword:
       case TK::SpecParamKeyword:
-      case TK::PrimitiveKeyword:
-      case TK::EndPrimitiveKeyword:
-      case TK::TableKeyword:
-      case TK::EndTableKeyword:
       case TK::ClockingKeyword:
       case TK::EndClockingKeyword:
       case TK::GlobalKeyword:
@@ -944,14 +940,6 @@ auto implComputeInterTokenInfo(gsl::span<FormatToken> tokens) -> void {
   }
 }
 
-auto annotateUdpTableRow(UnwrappedLine<FormatToken>& line) -> void {
-  for (auto& token : line.tokens) {
-    token.type = token.token.kind == TK::Semicolon ? TokenType::kSemicolon
-                                                   : TokenType::kGeneric;
-  }
-  implComputeInterTokenInfo(line.tokens);
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -1021,7 +1009,7 @@ struct AnnotationFailure {
 }
 
 [[nodiscard]] auto validateLine(
-    const UnwrappedLine<slang::parsing::Token>& line, bool udp_table_row)
+    const UnwrappedLine<slang::parsing::Token>& line)
     -> std::optional<AnnotationFailure> {
   std::vector<TK> bracket_stack;
   std::vector<std::pair<size_t, slang::SourceLocation>> questions;
@@ -1052,14 +1040,14 @@ struct AnnotationFailure {
       }
       continue;
     }
-    if (kind == TK::Question && !udp_table_row) {
+    if (kind == TK::Question) {
       if (isBasedLiteralQuestion(line.tokens, i)) {
         return AnnotationFailure{
             .location = token.location(),
             .reason = "based literal wildcard is not supported"};
       }
       questions.emplace_back(bracket_stack.size(), token.location());
-    } else if (kind == TK::Colon && !udp_table_row && !questions.empty() &&
+    } else if (kind == TK::Colon && !questions.empty() &&
                questions.back().first == bracket_stack.size()) {
       questions.pop_back();
     }
@@ -1109,31 +1097,17 @@ auto TokenAnnotator::annotateWithDiagnostics(
   result.lines.reserve(lines.size());
   std::vector<std::optional<AnnotationFailure>> failures;
   failures.reserve(lines.size());
-  bool in_udp_table = false;
 
   for (const auto& line : lines) {
-    const TK first_kind =
-        line.tokens.empty() ? TK::Unknown : line.tokens.front().kind;
-    const bool udp_table_row =
-        in_udp_table && first_kind != TK::EndTableKeyword;
-    if (first_kind == TK::TableKeyword) {
-      in_udp_table = true;
-    } else if (first_kind == TK::EndTableKeyword) {
-      in_udp_table = false;
-    }
     auto failure = original_source.empty() || line.is_opaque
                        ? std::nullopt
-                       : validateLine(line, udp_table_row);
+                       : validateLine(line);
     result.lines.push_back(
         line.map([](const slang::parsing::Token& tok) -> FormatToken {
           return FormatToken{.token = tok};
         }));
     if (!failure) {
-      if (udp_table_row) {
-        annotateUdpTableRow(result.lines.back());
-      } else {
-        annotateUnwrappedLine(result.lines.back());
-      }
+      annotateUnwrappedLine(result.lines.back());
       if (!original_source.empty() && !line.is_opaque) {
         for (const auto& token : result.lines.back().tokens) {
           if (token.type == TokenType::kUnknown) {

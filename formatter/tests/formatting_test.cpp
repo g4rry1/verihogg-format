@@ -1389,19 +1389,6 @@ TEST_F(FormattingTest, SuperMethodCallIsFormatted) {
   EXPECT_NE(result.formatted_text.find("super.f();"), std::string::npos);
 }
 
-TEST_F(FormattingTest, PrimitiveWithUdpTableIsFormatted) {
-  const auto result = formatResult(
-      "primitive dff1 (q, clk, d); input clk, d; output q; reg q; "
-      "initial q=1'b1; table r 0 : ? : 0; ? * : ? : -; "
-      "endtable endprimitive\n");
-  EXPECT_TRUE(result.warnings.empty());
-  EXPECT_NE(result.formatted_text.find("primitive dff1"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("table\n"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("r 0 : ? : 0;"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("? * : ? : -;"), std::string::npos);
-  EXPECT_NE(result.formatted_text.find("endprimitive"), std::string::npos);
-}
-
 TEST_F(FormattingTest, ConstraintBlockIsFormatted) {
   const auto result =
       formatResult("class a; rand int x; constraint c {x==0; x<5;} endclass\n");

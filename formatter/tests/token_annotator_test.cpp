@@ -91,32 +91,6 @@ TEST_F(TokenAnnotatorTest, BalancedExpressionRemainsFormattable) {
   }
 }
 
-TEST_F(TokenAnnotatorTest, QuestionIsUdpDataOnlyInsideTable) {
-  auto result = annotateWithDiagnostics(
-      "primitive dff1 (q, clk, d); input clk, d; output q; reg q; "
-      "table ? * : ? : -; endtable endprimitive\n"
-      "module m (input logic sel, a, b, output logic y); "
-      "assign y = sel ? a : b; endmodule\n");
-  EXPECT_TRUE(result.warnings.empty());
-
-  size_t udp_questions = 0;
-  size_t ternary_questions = 0;
-  for (const auto& line : result.lines) {
-    for (const auto& token : line.tokens) {
-      if (token.token.kind != slang::parsing::TokenKind::Question) {
-        continue;
-      }
-      if (token.type == format::TokenType::kGeneric) {
-        ++udp_questions;
-      } else if (token.type == format::TokenType::kTernaryOperator) {
-        ++ternary_questions;
-      }
-    }
-  }
-  EXPECT_EQ(udp_questions, 2U);
-  EXPECT_EQ(ternary_questions, 1U);
-}
-
 TEST_F(TokenAnnotatorTest, UnhandledTokenBecomesOpaqueWithWarning) {
   auto result = annotateWithDiagnostics(
       "module m;\n"
