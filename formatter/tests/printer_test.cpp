@@ -91,8 +91,7 @@ TEST_F(PrinterTest, FormatsInsideSetMembershipWithoutWarning) {
   const auto tokens = ctx.lex_string(source);
   const auto result = format::format(tokens, format::FormatStyle::defaults(),
                                      ctx.source_text());
-  EXPECT_NE(result.formatted_text.find("x inside {3, 10};"),
-            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("x inside {3, 10};"), std::string::npos);
   EXPECT_TRUE(result.warnings.empty());
 }
 
