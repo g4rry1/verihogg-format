@@ -944,6 +944,14 @@ auto implComputeInterTokenInfo(gsl::span<FormatToken> tokens) -> void {
   }
 }
 
+auto annotateUdpTableRow(UnwrappedLine<FormatToken>& line) -> void {
+  for (auto& token : line.tokens) {
+    token.type = token.token.kind == TK::Semicolon ? TokenType::kSemicolon
+                                                   : TokenType::kGeneric;
+  }
+  implComputeInterTokenInfo(line.tokens);
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -958,17 +966,9 @@ auto TokenAnnotator::annotateSpan(gsl::span<FormatToken> tokens,
   implComputeInterTokenInfo(tokens);
 }
 
-auto TokenAnnotator::annotateUnwrappedLine(UnwrappedLine<FormatToken>& line,
-                                           bool udp_table_row) const -> void {
+auto TokenAnnotator::annotateUnwrappedLine(
+    UnwrappedLine<FormatToken>& line) const -> void {
   if (line.tokens.empty()) {
-    return;
-  }
-  if (udp_table_row) {
-    for (auto& token : line.tokens) {
-      token.type = token.token.kind == TK::Semicolon ? TokenType::kSemicolon
-                                                     : TokenType::kGeneric;
-    }
-    implComputeInterTokenInfo(line.tokens);
     return;
   }
   annotateSpan(line.tokens, line.case_label_colon);
@@ -1129,7 +1129,11 @@ auto TokenAnnotator::annotateWithDiagnostics(
           return FormatToken{.token = tok};
         }));
     if (!failure) {
-      annotateUnwrappedLine(result.lines.back(), udp_table_row);
+      if (udp_table_row) {
+        annotateUdpTableRow(result.lines.back());
+      } else {
+        annotateUnwrappedLine(result.lines.back());
+      }
       if (!original_source.empty() && !line.is_opaque) {
         for (const auto& token : result.lines.back().tokens) {
           if (token.type == TokenType::kUnknown) {
