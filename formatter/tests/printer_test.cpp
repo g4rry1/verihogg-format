@@ -36,7 +36,8 @@ TEST_F(PrinterTest, PrintsFormattedCode) {
 
 TEST_F(PrinterTest, FormatsThisMemberAccessWithoutWarning) {
   const std::string source =
-      "class item; int value; function void set(int x); this.value=x; endfunction endclass\n";
+      "class item; int value; function void set(int x); this.value=x; "
+      "endfunction endclass\n";
   LexContext ctx;
   const auto tokens = ctx.lex_string(source);
   const auto result = format::format(tokens, format::FormatStyle::defaults(),
@@ -47,12 +48,27 @@ TEST_F(PrinterTest, FormatsThisMemberAccessWithoutWarning) {
 
 TEST_F(PrinterTest, FormatsNullLiteralWithoutWarning) {
   const std::string source =
-      "module m; class item; endclass item handle; initial handle=null; endmodule\n";
+      "module m; class item; endclass item handle; initial handle=null; "
+      "endmodule\n";
   LexContext ctx;
   const auto tokens = ctx.lex_string(source);
   const auto result = format::format(tokens, format::FormatStyle::defaults(),
                                      ctx.source_text());
   EXPECT_NE(result.formatted_text.find("handle = null;"), std::string::npos);
+  EXPECT_TRUE(result.warnings.empty());
+}
+
+TEST_F(PrinterTest, FormatsDistributionItemsWithoutWarning) {
+  const std::string source =
+      "class c; rand int x; constraint c1 { "
+      "x dist {[1:4] :/ 2, 9 := 3}; } endclass\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto result = format::format(tokens, format::FormatStyle::defaults(),
+                                     ctx.source_text());
+  EXPECT_NE(result.formatted_text.find("x dist {"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("[1:4] :/ 2,"), std::string::npos);
+  EXPECT_NE(result.formatted_text.find("9 := 3"), std::string::npos);
   EXPECT_TRUE(result.warnings.empty());
 }
 

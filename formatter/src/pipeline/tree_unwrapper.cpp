@@ -880,8 +880,7 @@ class SVParser {
            (at(TK::OpenParenthesis, offset + 1) ||
             (at(TK::FinalKeyword, offset + 1) &&
              at(TK::OpenParenthesis, offset + 2)) ||
-            (at(TK::Hash, offset + 1) &&
-             at(TK::IntegerLiteral, offset + 2) &&
+            (at(TK::Hash, offset + 1) && at(TK::IntegerLiteral, offset + 2) &&
              at(TK::OpenParenthesis, offset + 3)));
   }
 
@@ -1423,9 +1422,45 @@ class SVParser {
     }
   }
 
+  auto parseConstraintDistribution() -> void {
+    consumeInto(line_);  // dist
+    consumeInto(line_);  // {
+    addLine();
+    ++indent_level_;
+    int paren = 0;
+    int bracket = 0;
+    int brace = 0;
+    while (!at(TK::EndOfFile)) {
+      if (at(TK::CloseBrace) && paren == 0 && bracket == 0 && brace == 0) {
+        break;
+      }
+      if (at(TK::Comma) && paren == 0 && bracket == 0 && brace == 0) {
+        consumeInto(line_);
+        addLine();
+        continue;
+      }
+      if (at(TK::OpenParenthesis))
+        ++paren;
+      else if (at(TK::CloseParenthesis))
+        --paren;
+      else if (at(TK::OpenBracket))
+        ++bracket;
+      else if (at(TK::CloseBracket))
+        --bracket;
+      else if (at(TK::OpenBrace) || at(TK::ApostropheOpenBrace))
+        ++brace;
+      else if (at(TK::CloseBrace))
+        --brace;
+      consumeInto(line_);
+    }
+    addLine();
+    --indent_level_;
+    if (at(TK::CloseBrace)) consumeInto(line_);
+    if (at(TK::Semicolon)) consumeInto(line_);
+    addLine();
+  }
+
   // Constraint bodies have a brace boundary and semicolon-delimited items.
-  // Nested braces (for example a dist list or conditional body) stay within
-  // their item's logical line; the unwrapper does not parse the expressions.
   auto parseConstraintBlock() -> void {
     consumeInto(line_);  // constraint
     while (!at(TK::OpenBrace) && !at(TK::Semicolon) &&
@@ -1447,7 +1482,9 @@ class SVParser {
     ++indent_level_;
     while (!at(TK::CloseBrace) && !at(TK::EndClassKeyword) &&
            !at(TK::EndOfFile)) {
-      if (at(TK::OpenBrace)) {
+      if (at(TK::DistKeyword) && at(TK::OpenBrace, 1)) {
+        parseConstraintDistribution();
+      } else if (at(TK::OpenBrace)) {
         consumeBalancedInto(TK::OpenBrace, TK::CloseBrace, line_);
       } else if (at(TK::Semicolon)) {
         consumeInto(line_);

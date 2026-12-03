@@ -730,6 +730,22 @@ TEST_F(TreeUnwrapperTest, ConstraintItemsStayWithinBraceBoundaries) {
   EXPECT_EQ(lines[10].tokens.front(), N(TK::CloseBrace, "}"));
 }
 
+TEST_F(TreeUnwrapperTest, DistributionItemsSplitAtTopLevelCommas) {
+  auto result = parseWithDiagnostics(
+      "class c; constraint d { "
+      "x dist {[1:4] :/ 2, 9 := 3}; "
+      "} endclass");
+
+  EXPECT_TRUE(result.warnings.empty());
+  const auto lines = snap(result.lines);
+  ASSERT_EQ(lines.size(), 8U);
+  EXPECT_EQ(lines.at(2).tokens.at(1), N(TK::DistKeyword, "dist"));
+  EXPECT_EQ(lines.at(2).tokens.back(), N(TK::OpenBrace, "{"));
+  EXPECT_EQ(lines.at(3).tokens.back(), N(TK::Comma, ","));
+  EXPECT_EQ(lines.at(4).tokens.front(), N(TK::IntegerLiteral, "9"));
+  EXPECT_EQ(lines.at(5).tokens.front(), N(TK::CloseBrace, "}"));
+}
+
 TEST_F(TreeUnwrapperTest, RandsequenceProductionsKeepActionBlocksIntact) {
   auto result = parseWithDiagnostics(
       "function int F(); randsequence(main) "
@@ -740,7 +756,8 @@ TEST_F(TreeUnwrapperTest, RandsequenceProductionsKeepActionBlocksIntact) {
   EXPECT_TRUE(result.warnings.empty());
   const auto lines = snap(result.lines);
   ASSERT_EQ(lines.size(), 8);
-  EXPECT_EQ(lines[1].tokens.front(), N(TK::RandSequenceKeyword, "randsequence"));
+  EXPECT_EQ(lines[1].tokens.front(),
+            N(TK::RandSequenceKeyword, "randsequence"));
   EXPECT_EQ(lines[2].tokens.back(), N(TK::Semicolon, ";"));
   EXPECT_EQ(lines[3].tokens.front(), N(TK::Identifier, "first"));
   EXPECT_EQ(lines[3].tokens.back(), N(TK::Semicolon, ";"));
