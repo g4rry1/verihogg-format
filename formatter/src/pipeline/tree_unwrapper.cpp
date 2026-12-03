@@ -1129,7 +1129,6 @@ class SVParser {
     // do not need expression parsing to find logical line boundaries.
     if (!block_stack_.empty() &&
         block_stack_.back().close_kind == TK::EndTableKeyword) {
-      line_.is_udp_table_row = true;
       consumeUntilSemi();
       return;
     }

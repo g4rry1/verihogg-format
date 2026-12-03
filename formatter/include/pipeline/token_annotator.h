@@ -36,7 +36,8 @@ class TokenAnnotator {
   //   matchBrackets() - structure (who is paired with whom) ->
   //   determineTokenTypes() - semantics (role of each token) ->
   //   computeInterTokenInfo() - metrics (spaces, penalties, decisions)
-  auto annotateUnwrappedLine(UnwrappedLine<FormatToken>& line) const -> void;
+  auto annotateUnwrappedLine(UnwrappedLine<FormatToken>& line,
+                             bool udp_table_row) const -> void;
 
   // Pass 1: Structural analysis
   // Links paired tokens: ( with ), [ with ], begin with end, etc.
