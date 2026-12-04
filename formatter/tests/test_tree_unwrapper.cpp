@@ -699,15 +699,15 @@ TEST_F(TreeUnwrapperTest, ProceduralDelayKeepsNestedBlockBoundaries) {
   EXPECT_TRUE(result.warnings.empty());
   const auto lines = snap(result.lines);
   ASSERT_EQ(lines.size(), 10);
-  EXPECT_EQ(lines[2].tokens.front(), N(TK::Hash, "#"));
-  EXPECT_EQ(lines[2].tokens.at(2), N(TK::IfKeyword, "if"));
-  EXPECT_EQ(lines[2].tokens.back(), N(TK::BeginKeyword, "begin"));
-  EXPECT_EQ(lines[4].tokens.front(), N(TK::EndKeyword, "end"));
-  EXPECT_EQ(lines[5].tokens.front(), N(TK::Hash, "#"));
-  EXPECT_EQ(lines[5].tokens.back(), N(TK::BeginKeyword, "begin"));
-  EXPECT_EQ(lines[7].tokens.front(), N(TK::EndKeyword, "end"));
-  EXPECT_EQ(lines[8].tokens.front(), N(TK::EndKeyword, "end"));
-  EXPECT_EQ(lines[9].tokens.front(), N(TK::EndModuleKeyword, "endmodule"));
+  EXPECT_EQ(lines.at(2).tokens.front(), N(TK::Hash, "#"));
+  EXPECT_EQ(lines.at(2).tokens.at(2), N(TK::IfKeyword, "if"));
+  EXPECT_EQ(lines.at(2).tokens.back(), N(TK::BeginKeyword, "begin"));
+  EXPECT_EQ(lines.at(4).tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines.at(5).tokens.front(), N(TK::Hash, "#"));
+  EXPECT_EQ(lines.at(5).tokens.back(), N(TK::BeginKeyword, "begin"));
+  EXPECT_EQ(lines.at(7).tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines.at(8).tokens.front(), N(TK::EndKeyword, "end"));
+  EXPECT_EQ(lines.at(9).tokens.front(), N(TK::EndModuleKeyword, "endmodule"));
 }
 
 TEST_F(TreeUnwrapperTest, ConstraintItemsStayWithinBraceBoundaries) {
@@ -719,15 +719,15 @@ TEST_F(TreeUnwrapperTest, ConstraintItemsStayWithinBraceBoundaries) {
   EXPECT_TRUE(result.warnings.empty());
   const auto lines = snap(result.lines);
   ASSERT_EQ(lines.size(), 11);
-  EXPECT_EQ(lines[2].tokens.front(), N(TK::ExternKeyword, "extern"));
-  EXPECT_EQ(lines[3].tokens.front(), N(TK::ConstraintKeyword, "constraint"));
-  EXPECT_EQ(lines[3].tokens.back(), N(TK::OpenBrace, "{"));
-  EXPECT_EQ(lines[4].tokens.back(), N(TK::Semicolon, ";"));
-  EXPECT_EQ(lines[5].tokens.front(), N(TK::IfKeyword, "if"));
-  EXPECT_EQ(lines[5].tokens.back(), N(TK::CloseBrace, "}"));
-  EXPECT_EQ(lines[6].tokens.front(), N(TK::CloseBrace, "}"));
-  EXPECT_EQ(lines[8].tokens.front(), N(TK::ConstraintKeyword, "constraint"));
-  EXPECT_EQ(lines[10].tokens.front(), N(TK::CloseBrace, "}"));
+  EXPECT_EQ(lines.at(2).tokens.front(), N(TK::ExternKeyword, "extern"));
+  EXPECT_EQ(lines.at(3).tokens.front(), N(TK::ConstraintKeyword, "constraint"));
+  EXPECT_EQ(lines.at(3).tokens.back(), N(TK::OpenBrace, "{"));
+  EXPECT_EQ(lines.at(4).tokens.back(), N(TK::Semicolon, ";"));
+  EXPECT_EQ(lines.at(5).tokens.front(), N(TK::IfKeyword, "if"));
+  EXPECT_EQ(lines.at(5).tokens.back(), N(TK::CloseBrace, "}"));
+  EXPECT_EQ(lines.at(6).tokens.front(), N(TK::CloseBrace, "}"));
+  EXPECT_EQ(lines.at(8).tokens.front(), N(TK::ConstraintKeyword, "constraint"));
+  EXPECT_EQ(lines.at(10).tokens.front(), N(TK::CloseBrace, "}"));
 }
 
 TEST_F(TreeUnwrapperTest, DistributionItemsSplitAtTopLevelCommas) {
@@ -756,15 +756,17 @@ TEST_F(TreeUnwrapperTest, RandsequenceProductionsKeepActionBlocksIntact) {
   EXPECT_TRUE(result.warnings.empty());
   const auto lines = snap(result.lines);
   ASSERT_EQ(lines.size(), 8);
-  EXPECT_EQ(lines[1].tokens.front(),
+  EXPECT_EQ(lines.at(1).tokens.front(),
             N(TK::RandSequenceKeyword, "randsequence"));
-  EXPECT_EQ(lines[2].tokens.back(), N(TK::Semicolon, ";"));
-  EXPECT_EQ(lines[3].tokens.front(), N(TK::Identifier, "first"));
-  EXPECT_EQ(lines[3].tokens.back(), N(TK::Semicolon, ";"));
-  EXPECT_EQ(lines[4].tokens.front(), N(TK::Identifier, "second"));
-  EXPECT_EQ(lines[5].tokens.front(), N(TK::EndSequenceKeyword, "endsequence"));
-  EXPECT_EQ(lines[6].tokens.front(), N(TK::ReturnKeyword, "return"));
-  EXPECT_EQ(lines[7].tokens.front(), N(TK::EndFunctionKeyword, "endfunction"));
+  EXPECT_EQ(lines.at(2).tokens.back(), N(TK::Semicolon, ";"));
+  EXPECT_EQ(lines.at(3).tokens.front(), N(TK::Identifier, "first"));
+  EXPECT_EQ(lines.at(3).tokens.back(), N(TK::Semicolon, ";"));
+  EXPECT_EQ(lines.at(4).tokens.front(), N(TK::Identifier, "second"));
+  EXPECT_EQ(lines.at(5).tokens.front(),
+            N(TK::EndSequenceKeyword, "endsequence"));
+  EXPECT_EQ(lines.at(6).tokens.front(), N(TK::ReturnKeyword, "return"));
+  EXPECT_EQ(lines.at(7).tokens.front(),
+            N(TK::EndFunctionKeyword, "endfunction"));
 }
 
 TEST_F(TreeUnwrapperTest, ConditionalAlwaysFFBranchesShareBeginEndBody) {

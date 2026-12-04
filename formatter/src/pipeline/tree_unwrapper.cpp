@@ -1351,10 +1351,8 @@ class SVParser {
 
   auto parseAssertionStatement() -> void {
     consumeInto(line_);  // assert
-    if (at(TK::PropertyKeyword)) {
+    if (at(TK::PropertyKeyword) || at(TK::FinalKeyword)) {
       consumeInto(line_);
-    } else if (at(TK::FinalKeyword)) {
-      consumeInto(line_);  // deferred immediate assertion final action
     } else if (at(TK::Hash)) {
       consumeInto(line_);  // deferred immediate assertion delay
       consumeInto(line_);
@@ -1430,24 +1428,29 @@ class SVParser {
         addLine();
         continue;
       }
-      if (at(TK::OpenParenthesis))
+      if (at(TK::OpenParenthesis)) {
         ++paren;
-      else if (at(TK::CloseParenthesis))
+      } else if (at(TK::CloseParenthesis)) {
         --paren;
-      else if (at(TK::OpenBracket))
+      } else if (at(TK::OpenBracket)) {
         ++bracket;
-      else if (at(TK::CloseBracket))
+      } else if (at(TK::CloseBracket)) {
         --bracket;
-      else if (at(TK::OpenBrace) || at(TK::ApostropheOpenBrace))
+      } else if (at(TK::OpenBrace) || at(TK::ApostropheOpenBrace)) {
         ++brace;
-      else if (at(TK::CloseBrace))
+      } else if (at(TK::CloseBrace)) {
         --brace;
+      }
       consumeInto(line_);
     }
     addLine();
     --indent_level_;
-    if (at(TK::CloseBrace)) consumeInto(line_);
-    if (at(TK::Semicolon)) consumeInto(line_);
+    if (at(TK::CloseBrace)) {
+      consumeInto(line_);
+    }
+    if (at(TK::Semicolon)) {
+      consumeInto(line_);
+    }
     addLine();
   }
 

@@ -581,6 +581,11 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::RandKeyword:
       case TK::DistKeyword:
       case TK::SoftKeyword:
+      // `or` is also an event separator and a gate primitive keyword.
+      case TK::OrKeyword:
+      // These are also array reduction methods after a dot (e.g. `b.and`).
+      case TK::AndKeyword:
+      case TK::XorKeyword:
         ft.type = TokenType::kGeneric;
         continue;
 
@@ -590,9 +595,6 @@ auto TokenAnnotator::determineTokenTypes(
         continue;
 
       case TK::OrMinusArrow:  // |->
-        ft.type = TokenType::kBinaryOperator;
-        continue;
-
       case TK::ColonEquals:
       case TK::ColonSlash:
         ft.type = TokenType::kBinaryOperator;
@@ -625,17 +627,6 @@ auto TokenAnnotator::determineTokenTypes(
 
       case TK::IntegerBase:  // 4'b, 8'h
         ft.type = TokenType::kIntegerBase;
-        continue;
-
-      // `or` is also an event separator and a gate primitive keyword.
-      case TK::OrKeyword:
-        ft.type = TokenType::kGeneric;
-        continue;
-
-      // These are also array reduction methods after a dot (e.g. `b.and`).
-      case TK::AndKeyword:
-      case TK::XorKeyword:
-        ft.type = TokenType::kGeneric;
         continue;
 
       default:
