@@ -5,7 +5,6 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-      day: "monday"
       time: "08:00"
     groups:
       actions:
@@ -16,5 +15,10 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-      day: "monday"
+      time: "08:00"
+
+  - package-ecosystem: "nix"
+    directory: "/"
+    schedule:
+      interval: "monthly"
       time: "08:00"

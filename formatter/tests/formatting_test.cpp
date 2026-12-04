@@ -242,6 +242,57 @@ TEST_F(FormattingTest, FunctionCallNormalize) {
   EXPECT_EQ(out.find("f (x)"), std::string::npos);
 }
 
+TEST_F(FormattingTest, ArrayReductionMethodCallPreserve) {
+  const auto result = formatResult(
+      "module m; int values[4]; int result; initial begin "
+      "result = values.and(); result = values.or(); result = values.xor(); "
+      "end endmodule");
+  ASSERT_TRUE(result.warnings.empty());
+  const auto& out = result.formatted_text;
+  EXPECT_NE(out.find("values.and()"), std::string::npos);
+  EXPECT_NE(out.find("values.or()"), std::string::npos);
+  EXPECT_NE(out.find("values.xor()"), std::string::npos);
+  EXPECT_EQ(out.find("values.and ("), std::string::npos);
+  EXPECT_EQ(out.find("values.or ("), std::string::npos);
+  EXPECT_EQ(out.find("values.xor ("), std::string::npos);
+}
+
+TEST_F(FormattingTest, ArrayReductionMethodCallNormalize) {
+  const auto result = formatResult(
+      "module m; int values[4]; int result; initial begin "
+      "result = values.and (); result = values.or (); result = values.xor (); "
+      "end endmodule");
+  ASSERT_TRUE(result.warnings.empty());
+  const auto& out = result.formatted_text;
+  EXPECT_NE(out.find("values.and()"), std::string::npos);
+  EXPECT_NE(out.find("values.or()"), std::string::npos);
+  EXPECT_NE(out.find("values.xor()"), std::string::npos);
+  EXPECT_EQ(out.find("values.and ("), std::string::npos);
+  EXPECT_EQ(out.find("values.or ("), std::string::npos);
+  EXPECT_EQ(out.find("values.xor ("), std::string::npos);
+}
+
+// -----------------------------------------------------------------------------
+// Dynamic array allocation: no space before '['.
+// -----------------------------------------------------------------------------
+TEST_F(FormattingTest, NewArrayAllocationPreserve) {
+  const auto result = formatResult(
+      "module m; int values[]; initial begin values = new[4]; end endmodule");
+  ASSERT_TRUE(result.warnings.empty());
+  const auto& out = result.formatted_text;
+  EXPECT_NE(out.find("values = new[4];"), std::string::npos);
+  EXPECT_EQ(out.find("new [4]"), std::string::npos);
+}
+
+TEST_F(FormattingTest, NewArrayAllocationNormalize) {
+  const auto result = formatResult(
+      "module m; int values[]; initial begin values = new [4]; end endmodule");
+  ASSERT_TRUE(result.warnings.empty());
+  const auto& out = result.formatted_text;
+  EXPECT_NE(out.find("values = new[4];"), std::string::npos);
+  EXPECT_EQ(out.find("new [4]"), std::string::npos);
+}
+
 // -----------------------------------------------------------------------------
 // System function call: no space before '('.
 // -----------------------------------------------------------------------------
