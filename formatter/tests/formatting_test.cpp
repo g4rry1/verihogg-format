@@ -33,6 +33,206 @@ class FormattingTest : public ::testing::Test {
 
 }  // namespace
 
+TEST_F(FormattingTest, ExpandCoverpointsFormatsSimpleCovergroup) {
+  constexpr std::string_view source =
+      "module m; logic [1:0] a; covergroup cg; "
+      "cp: coverpoint a { bins zero = {0}; bins one = {1}; } "
+      "endgroup endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto default_output = formatText(source, style);
+  EXPECT_NE(default_output.find("covergroup cg; cp: coverpoint a"),
+            std::string::npos);
+
+  style.expand_coverpoints = true;
+  const auto expanded = formatText(source, style);
+  EXPECT_NE(expanded.find("\n  covergroup cg;\n"), std::string::npos);
+  EXPECT_NE(expanded.find("\n    cp: coverpoint a {\n"), std::string::npos);
+  EXPECT_NE(expanded.find("\n      bins zero"), std::string::npos);
+  EXPECT_NE(expanded.find("\n    }\n  endgroup\n"), std::string::npos);
+  EXPECT_EQ(formatText(expanded, style), expanded);
+}
+
+TEST_F(FormattingTest, UnsupportedCovergroupBodyRemainsSourceText) {
+  constexpr std::string_view source =
+      "module m;\n  covergroup cg;\n    option.per_instance = 1;\n"
+      "  endgroup\n  logic   after ;\nendmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.expand_coverpoints = true;
+  const auto output = formatText(source, style);
+  EXPECT_NE(output.find("option.per_instance = 1;"), std::string::npos);
+  EXPECT_NE(output.find("logic after;"), std::string::npos);
+}
+
+TEST_F(FormattingTest, OtherConstraintFormsKeepFallbackWithDistributionOption) {
+  constexpr std::string_view source =
+      "class C;\n  constraint c { x inside {[0:3]}; }\n"
+      "  int   after ;\nendclass\n";
+  auto style = format::FormatStyle::defaults();
+  style.distribution_items_alignment = format::AlignmentPolicy::kAlign;
+  const auto result = formatResult(source, style);
+  ASSERT_FALSE(result.warnings.empty());
+  EXPECT_EQ(result.warnings.front().code, "unsupported-construct");
+  EXPECT_NE(result.formatted_text.find("constraint c { x inside {[0:3]}; }"),
+            std::string::npos);
+  EXPECT_NE(result.formatted_text.find("  int   after ;"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleBodyIndentationNoneKeepsNestedIndentation) {
+  constexpr std::string_view source =
+      "module m; logic a; always_comb begin a = 1; end endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto normal = formatText(source, style);
+  style.module_body_indentation = format::ModuleBodyIndentation::kNone;
+  const auto unindented = formatText(source, style);
+
+  EXPECT_NE(normal.find("\n  logic a;"), std::string::npos);
+  EXPECT_NE(normal.find("\n    a = 1;"), std::string::npos);
+  EXPECT_NE(unindented.find("\nlogic a;"), std::string::npos);
+  EXPECT_NE(unindented.find("\n  a = 1;"), std::string::npos);
+  EXPECT_NE(unindented.find("\nendmodule"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleBodyIndentationDoesNotChangeInterfaceBody) {
+  auto style = format::FormatStyle::defaults();
+  style.module_body_indentation = format::ModuleBodyIndentation::kNone;
+  const auto output = formatText("interface i; logic a; endinterface\n", style);
+  EXPECT_NE(output.find("\n  logic a;"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ClassParameterSpaceOnlyChangesParameterizedTypedef) {
+  constexpr std::string_view source =
+      "class C #(parameter type T = int); endclass\n"
+      "module m; typedef C#(bit) C_bit; C#(bit) value; endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto compact = formatText(source, style);
+  style.class_parameter_space = true;
+  const auto spaced = formatText(source, style);
+
+  EXPECT_NE(compact.find("typedef C#(bit) C_bit;"), std::string::npos);
+  EXPECT_NE(spaced.find("typedef C #(bit) C_bit;"), std::string::npos);
+  EXPECT_NE(compact.find("C #(bit) value;"), std::string::npos);
+  EXPECT_NE(spaced.find("C #(bit) value;"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleListOpeningOptionsAreIndependent) {
+  constexpr std::string_view source =
+      "module m #(parameter int W = 8) (input logic a); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto normal = formatText(source, style);
+  EXPECT_NE(normal.find("module m #(\n"), std::string::npos);
+  EXPECT_NE(normal.find(") (\n"), std::string::npos);
+
+  style.module_parameter_list_opening = format::ListOpening::kNextLine;
+  const auto parameterNext = formatText(source, style);
+  EXPECT_NE(parameterNext.find("module m\n#(\n"), std::string::npos);
+  EXPECT_NE(parameterNext.find(") (\n"), std::string::npos);
+
+  style.module_parameter_list_opening = format::ListOpening::kSameLine;
+  style.module_port_list_opening = format::ListOpening::kNextLine;
+  const auto portNext = formatText(source, style);
+  EXPECT_NE(portNext.find("module m #(\n"), std::string::npos);
+  EXPECT_NE(portNext.find(")\n(\n"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleListOpeningPreserveFollowsSource) {
+  auto style = format::FormatStyle::defaults();
+  style.module_parameter_list_opening = format::ListOpening::kPreserve;
+  style.module_port_list_opening = format::ListOpening::kPreserve;
+  const auto split = formatText(
+      "module m\n#(parameter int W = 8)\n(input logic a); endmodule\n", style);
+  EXPECT_NE(split.find("module m\n#(\n"), std::string::npos);
+  EXPECT_NE(split.find(")\n(\n"), std::string::npos);
+
+  const auto joined = formatText(
+      "module m #(parameter int W = 8) (input logic a); endmodule\n", style);
+  EXPECT_NE(joined.find("module m #(\n"), std::string::npos);
+  EXPECT_NE(joined.find(") (\n"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleListOpeningDoesNotChangeInterfaceHeader) {
+  auto style = format::FormatStyle::defaults();
+  style.module_parameter_list_opening = format::ListOpening::kNextLine;
+  style.module_port_list_opening = format::ListOpening::kNextLine;
+  const auto output = formatText(
+      "interface i #(parameter int W = 8) (input logic a); endinterface\n",
+      style);
+  EXPECT_NE(output.find("interface i #(\n"), std::string::npos);
+  EXPECT_NE(output.find(") (\n"), std::string::npos);
+}
+
+TEST_F(FormattingTest, BreakAfterParameterOverrideMovesInstanceName) {
+  constexpr std::string_view source =
+      "module m; foo #(.W(8)) inst (.a(a)); bar plain (); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto normal = formatText(source, style);
+  style.break_after_parameter_override = true;
+  const auto split = formatText(source, style);
+  EXPECT_NE(normal.find("  ) inst (\n"), std::string::npos);
+  EXPECT_NE(split.find("  )\n  inst (\n"), std::string::npos);
+  EXPECT_NE(split.find("bar plain ();"), std::string::npos);
+}
+
+TEST_F(FormattingTest, BreakAfterEmptyParameterOverride) {
+  auto style = format::FormatStyle::defaults();
+  style.break_after_parameter_override = true;
+  const auto output =
+      formatText("module m; foo #() inst (); endmodule\n", style);
+  EXPECT_NE(output.find("foo #()\n  inst ();"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ModuleCommaPlacementOptionsAreIndependent) {
+  constexpr std::string_view source =
+      "module m #(parameter int W=8, parameter int D=4) "
+      "(input logic a, output logic b); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.port_list_comma_placement = format::ListCommaPlacement::kLeading;
+  const auto leadingPorts = formatText(source, style);
+  EXPECT_NE(leadingPorts.find("W = 8,"), std::string::npos);
+  EXPECT_NE(leadingPorts.find("a\n  , output"), std::string::npos);
+
+  style.port_list_comma_placement = format::ListCommaPlacement::kTrailing;
+  style.parameter_list_comma_placement = format::ListCommaPlacement::kLeading;
+  const auto leadingParameters = formatText(source, style);
+  EXPECT_NE(leadingParameters.find("8\n  , parameter"), std::string::npos);
+  EXPECT_NE(leadingParameters.find("a,"), std::string::npos);
+
+  LexContext originalContext;
+  LexContext formattedContext;
+  const auto originalTokens = originalContext.lex_string(source);
+  const auto formattedTokens = formattedContext.lex_string(leadingParameters);
+  ASSERT_EQ(originalTokens.size(), formattedTokens.size());
+  for (size_t i = 0; i < originalTokens.size(); ++i) {
+    EXPECT_EQ(originalTokens[i].kind, formattedTokens[i].kind);
+    EXPECT_EQ(originalTokens[i].rawText(), formattedTokens[i].rawText());
+  }
+}
+
+TEST_F(FormattingTest, ModuleCommaPlacementPreserveFollowsEachComma) {
+  constexpr std::string_view source =
+      "module m #(parameter int W=8, parameter int D=4\n"
+      ", parameter int E=2) (input logic a, output logic b\n"
+      ", input logic c); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.port_list_comma_placement = format::ListCommaPlacement::kPreserve;
+  style.parameter_list_comma_placement = format::ListCommaPlacement::kPreserve;
+  const auto output = formatText(source, style);
+  EXPECT_NE(output.find("8,"), std::string::npos);
+  EXPECT_NE(output.find("4\n  , parameter int E"), std::string::npos);
+  EXPECT_NE(output.find("a,"), std::string::npos);
+  EXPECT_NE(output.find("b\n  , input logic c"), std::string::npos);
+  EXPECT_EQ(formatText(output, style), output);
+}
+
+TEST_F(FormattingTest, TrailingCommaKeepsCommentBeforeComma) {
+  auto style = format::FormatStyle::defaults();
+  style.port_list_comma_placement = format::ListCommaPlacement::kTrailing;
+  const auto output = formatText(
+      "module m (input logic a // first\n"
+      ", output logic b); endmodule\n",
+      style);
+  EXPECT_NE(output.find("a // first\n  , output logic b"), std::string::npos);
+}
+
 // =============================================================================
 // LowRISC Coding Style Guide - spacing compliance.
 //
@@ -407,6 +607,89 @@ TEST_F(FormattingTest, NonCaseColonRangePreserve) {
   EXPECT_NE(out.find("[7:0]"), std::string::npos);
   EXPECT_NE(out.find("a[3:0]"), std::string::npos);
   EXPECT_EQ(out.find("[7 : 0]"), std::string::npos);
+}
+
+TEST_F(FormattingTest, NamedConnectionPaddingUsesTokenContext) {
+  auto style = format::FormatStyle::defaults();
+  style.named_port_paren_padding = format::ParenPadding::kSpaced;
+  style.named_parameter_paren_padding = format::ParenPadding::kSpaced;
+  const auto out = formatText(
+      "module m; foo #(.P(a+b), .Q()) inst (.port(x+y), .empty()); "
+      "assign y = f(x+y); endmodule",
+      style);
+  EXPECT_NE(out.find(".P( a + b )"), std::string::npos);
+  EXPECT_NE(out.find(".port( x + y )"), std::string::npos);
+  EXPECT_NE(out.find(".Q()"), std::string::npos);
+  EXPECT_NE(out.find(".empty()"), std::string::npos);
+  EXPECT_NE(out.find("f(x + y)"), std::string::npos);
+}
+
+TEST_F(FormattingTest, NamedPaddingOptionsAreIndependent) {
+  constexpr std::string_view source =
+      "module m; foo #(.P(x+y)) inst (.port(x+y)); endmodule";
+  auto style = format::FormatStyle::defaults();
+  style.named_port_paren_padding = format::ParenPadding::kSpaced;
+  const auto port_only = formatText(source, style);
+  EXPECT_NE(port_only.find(".port( x + y )"), std::string::npos);
+  EXPECT_NE(port_only.find(".P(x + y)"), std::string::npos);
+
+  style = format::FormatStyle::defaults();
+  style.named_parameter_paren_padding = format::ParenPadding::kSpaced;
+  const auto parameter_only = formatText(source, style);
+  EXPECT_NE(parameter_only.find(".P( x + y )"), std::string::npos);
+  EXPECT_NE(parameter_only.find(".port(x + y)"), std::string::npos);
+}
+
+TEST_F(FormattingTest, NamedPaddingAppliesInBothConditionalBranches) {
+  auto style = format::FormatStyle::defaults();
+  style.named_port_paren_padding = format::ParenPadding::kSpaced;
+  const auto out = formatText(
+      "module m;\n"
+      "`ifdef FEATURE\n"
+      "foo active (.a(x+y));\n"
+      "`else\n"
+      "foo inactive (.b(x+y));\n"
+      "`endif\n"
+      "endmodule\n",
+      style);
+  EXPECT_NE(out.find(".a( x + y )"), std::string::npos);
+  EXPECT_NE(out.find(".b( x + y )"), std::string::npos);
+}
+
+TEST_F(FormattingTest, DimensionSpacingUsesDeclarationContext) {
+  auto style = format::FormatStyle::defaults();
+  style.packed_dimension_separator = format::DimensionSpacing::kSpace;
+  style.spacing_before_unpacked_dimensions = format::DimensionSpacing::kSpace;
+  const auto out = formatText(
+      "module m; logic [7:0][1:0] a[3:0]; assign y = a[2:0]; endmodule", style);
+  EXPECT_NE(out.find("[7:0] [1:0]"), std::string::npos);
+  EXPECT_NE(out.find("a [3:0]"), std::string::npos);
+  EXPECT_NE(out.find("a[2:0]"), std::string::npos);
+}
+
+TEST_F(FormattingTest, DimensionSpacingPreserveKeepsSourceGap) {
+  auto style = format::FormatStyle::defaults();
+  style.packed_dimension_separator = format::DimensionSpacing::kPreserve;
+  style.spacing_before_unpacked_dimensions =
+      format::DimensionSpacing::kPreserve;
+  const auto out = formatText(
+      "module m; logic [7:0] [1:0] a [3:0], b[3:0]; endmodule", style);
+  EXPECT_NE(out.find("[7:0] [1:0]"), std::string::npos);
+  EXPECT_NE(out.find("a [3:0]"), std::string::npos);
+  EXPECT_NE(out.find("b[3:0]"), std::string::npos);
+}
+
+TEST_F(FormattingTest, ExpandedIndexSpacingLeavesUnaryAndDimensionsCompact) {
+  auto style = format::FormatStyle::defaults();
+  style.compact_indexing_and_selections = false;
+  const auto out = formatText(
+      "module m; logic [7:0] a[3:0]; assign y = a[2+1:0] + a[-i]; "
+      "endmodule",
+      style);
+  EXPECT_NE(out.find("[7:0]"), std::string::npos);
+  EXPECT_NE(out.find("a[3:0]"), std::string::npos);
+  EXPECT_NE(out.find("a[2 + 1 : 0]"), std::string::npos);
+  EXPECT_NE(out.find("a[-i]"), std::string::npos);
 }
 
 // -----------------------------------------------------------------------------

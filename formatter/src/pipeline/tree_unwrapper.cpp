@@ -145,10 +145,19 @@ class SVParser {
       return;
     }
     line_.nesting_level = indent_level_;
+    size_t indentation_levels = indent_level_;
+    if (style_.get().module_body_indentation == ModuleBodyIndentation::kNone) {
+      for (const auto& frame : block_stack_) {
+        if (frame.close_kind == TK::EndModuleKeyword &&
+            indentation_levels > 0) {
+          --indentation_levels;
+        }
+      }
+    }
     line_.indentation_spaces =
         startsWithCompilerDirective(line_)
             ? 0
-            : indent_level_ * style_.get().indentation_spaces +
+            : indentation_levels * style_.get().indentation_spaces +
                   continuationIndent;
     lines_.push_back(std::move(line_));
     line_ = Line{};
@@ -602,8 +611,8 @@ class SVParser {
 
   // Skip an unsupported block using the same delimiter table as the normal
   // parser. Inner blocks cannot terminate the outer unsupported block.
-  [[nodiscard]] auto findPairedEnd(size_t start, TK close) const
-      -> std::optional<size_t> {
+  [[nodiscard]] auto findPairedEnd(size_t start,
+                                   TK close) const -> std::optional<size_t> {
     std::vector<TK> expected{close};
     for (size_t i = start + 1;
          i < tokens_.size() && tokens_[i].kind != TK::EndOfFile; ++i) {
@@ -758,6 +767,256 @@ class SVParser {
     emitOpaque(start, findOuterBoundary(start));
   }
 
+  struct DistributionConstraint {
+    size_t inner_close = 0;
+    size_t semicolon = 0;
+    size_t outer_close = 0;
+    std::vector<size_t> item_commas;
+  };
+
+  [[nodiscard]] auto scanDistributionConstraint() const
+      -> std::optional<DistributionConstraint> {
+    size_t i = pos_;
+    if (i + 5 >= tokens_.size() || tokens_[i++].kind != TK::ConstraintKeyword ||
+        tokens_[i++].kind != TK::Identifier ||
+        tokens_[i++].kind != TK::OpenBrace) {
+      return std::nullopt;
+    }
+    const size_t expression_start = i;
+    for (; i < tokens_.size() && tokens_[i].kind != TK::DistKeyword; ++i) {
+      if (tokens_[i].kind == TK::EndOfFile ||
+          tokens_[i].kind == TK::Directive ||
+          tokens_[i].kind == TK::OpenBrace ||
+          tokens_[i].kind == TK::CloseBrace ||
+          tokens_[i].kind == TK::Semicolon) {
+        return std::nullopt;
+      }
+    }
+    if (i == expression_start || i + 1 >= tokens_.size() ||
+        tokens_[i + 1].kind != TK::OpenBrace) {
+      return std::nullopt;
+    }
+    i += 2;
+    DistributionConstraint scan;
+    size_t item_start = i;
+    std::vector<TK> closes;
+    bool has_weight = false;
+    for (; i < tokens_.size(); ++i) {
+      const TK kind = tokens_[i].kind;
+      if (kind == TK::Directive || kind == TK::EndOfFile ||
+          kind == TK::Unknown) {
+        return std::nullopt;
+      }
+      if (kind == TK::OpenBracket || kind == TK::OpenParenthesis ||
+          kind == TK::OpenBrace) {
+        closes.push_back(kind == TK::OpenBracket ? TK::CloseBracket
+                                                 : (kind == TK::OpenParenthesis
+                                                        ? TK::CloseParenthesis
+                                                        : TK::CloseBrace));
+      } else if (kind == TK::CloseBrace && closes.empty()) {
+        if (i == item_start || !has_weight) {
+          return std::nullopt;
+        }
+        scan.inner_close = i;
+        break;
+      } else if (kind == TK::CloseBracket || kind == TK::CloseParenthesis ||
+                 kind == TK::CloseBrace) {
+        if (closes.empty() || closes.back() != kind) {
+          return std::nullopt;
+        }
+        closes.pop_back();
+      } else if (closes.empty() &&
+                 (kind == TK::ColonEquals || kind == TK::ColonSlash)) {
+        has_weight = true;
+      } else if (closes.empty() && kind == TK::Comma) {
+        if (i == item_start || !has_weight) {
+          return std::nullopt;
+        }
+        scan.item_commas.push_back(i);
+        item_start = i + 1;
+        has_weight = false;
+      }
+    }
+    if (i + 2 >= tokens_.size() || tokens_[i + 1].kind != TK::Semicolon ||
+        tokens_[i + 2].kind != TK::CloseBrace) {
+      return std::nullopt;
+    }
+    scan.semicolon = i + 1;
+    scan.outer_close = i + 2;
+    return scan;
+  }
+
+  auto parseDistributionConstraint(const DistributionConstraint& scan) -> void {
+    while (!at(TK::OpenBrace)) {
+      consumeInto(line_);
+    }
+    consumeInto(line_);
+    addLine();
+    ++indent_level_;
+    while (!at(TK::OpenBrace)) {
+      consumeInto(line_);
+    }
+    consumeInto(line_);
+    addLine();
+    ++indent_level_;
+    for (const size_t comma : scan.item_commas) {
+      while (pos_ <= comma) {
+        consumeInto(line_);
+      }
+      addLine();
+    }
+    while (pos_ < scan.inner_close) {
+      consumeInto(line_);
+    }
+    addLine();
+    --indent_level_;
+    consumeInto(line_);
+    consumeInto(line_);
+    addLine();
+    --indent_level_;
+    consumeInto(line_);
+    addLine();
+  }
+
+  struct SimpleCoverpoint {
+    size_t header_end = 0;
+    std::optional<size_t> body_close;
+    std::vector<size_t> bin_semicolons;
+  };
+
+  struct SimpleCovergroup {
+    size_t header_end = 0;
+    size_t endgroup = 0;
+    std::vector<SimpleCoverpoint> points;
+  };
+
+  [[nodiscard]] auto scanSimpleCovergroup() const
+      -> std::optional<SimpleCovergroup> {
+    size_t i = pos_;
+    if (i + 3 >= tokens_.size() || tokens_[i++].kind != TK::CoverGroupKeyword ||
+        tokens_[i++].kind != TK::Identifier ||
+        tokens_[i].kind != TK::Semicolon) {
+      return std::nullopt;
+    }
+    SimpleCovergroup scan;
+    scan.header_end = i++;
+    while (i < tokens_.size() && tokens_[i].kind != TK::EndGroupKeyword) {
+      if (i + 2 < tokens_.size() && tokens_[i].kind == TK::Identifier &&
+          tokens_[i + 1].kind == TK::Colon) {
+        i += 2;
+      }
+      if (i >= tokens_.size() || tokens_[i++].kind != TK::CoverPointKeyword) {
+        return std::nullopt;
+      }
+      SimpleCoverpoint point;
+      size_t parentheses = 0;
+      for (; i < tokens_.size(); ++i) {
+        const TK kind = tokens_[i].kind;
+        if (kind == TK::OpenParenthesis) {
+          ++parentheses;
+        } else if (kind == TK::CloseParenthesis) {
+          if (parentheses == 0) {
+            return std::nullopt;
+          }
+          --parentheses;
+        } else if (parentheses == 0 &&
+                   (kind == TK::OpenBrace || kind == TK::Semicolon)) {
+          point.header_end = i++;
+          break;
+        } else if (kind == TK::Directive || kind == TK::EndOfFile ||
+                   kind == TK::Unknown || kind == TK::EndGroupKeyword) {
+          return std::nullopt;
+        }
+      }
+      if (parentheses != 0 || point.header_end == 0) {
+        return std::nullopt;
+      }
+      if (tokens_[point.header_end].kind == TK::OpenBrace) {
+        while (i < tokens_.size() && tokens_[i].kind != TK::CloseBrace) {
+          const TK first = tokens_[i].kind;
+          if (first != TK::BinsKeyword && first != TK::IgnoreBinsKeyword &&
+              first != TK::IllegalBinsKeyword) {
+            return std::nullopt;
+          }
+          std::vector<TK> closes;
+          bool found_semi = false;
+          for (; i < tokens_.size(); ++i) {
+            const TK kind = tokens_[i].kind;
+            if (kind == TK::Directive || kind == TK::EndOfFile ||
+                kind == TK::Unknown) {
+              return std::nullopt;
+            }
+            if (kind == TK::OpenBrace || kind == TK::OpenBracket ||
+                kind == TK::OpenParenthesis) {
+              closes.push_back(kind == TK::OpenBrace
+                                   ? TK::CloseBrace
+                                   : (kind == TK::OpenBracket
+                                          ? TK::CloseBracket
+                                          : TK::CloseParenthesis));
+            } else if (kind == TK::CloseBrace || kind == TK::CloseBracket ||
+                       kind == TK::CloseParenthesis) {
+              if (closes.empty() || closes.back() != kind) {
+                return std::nullopt;
+              }
+              closes.pop_back();
+            } else if (kind == TK::Semicolon && closes.empty()) {
+              point.bin_semicolons.push_back(i++);
+              found_semi = true;
+              break;
+            }
+          }
+          if (!found_semi) {
+            return std::nullopt;
+          }
+        }
+        if (i >= tokens_.size() || tokens_[i].kind != TK::CloseBrace) {
+          return std::nullopt;
+        }
+        point.body_close = i++;
+      }
+      scan.points.push_back(std::move(point));
+    }
+    if (scan.points.empty() || i >= tokens_.size() ||
+        tokens_[i].kind != TK::EndGroupKeyword) {
+      return std::nullopt;
+    }
+    scan.endgroup = i;
+    return scan;
+  }
+
+  auto parseSimpleCovergroup(const SimpleCovergroup& scan) -> void {
+    while (pos_ <= scan.header_end) {
+      consumeInto(line_);
+    }
+    addLine();
+    ++indent_level_;
+    for (const auto& point : scan.points) {
+      while (pos_ <= point.header_end) {
+        consumeInto(line_);
+      }
+      addLine();
+      if (point.body_close) {
+        ++indent_level_;
+        for (const size_t semicolon : point.bin_semicolons) {
+          while (pos_ <= semicolon) {
+            consumeInto(line_);
+          }
+          addLine();
+        }
+        --indent_level_;
+        consumeInto(line_);
+        addLine();
+      }
+    }
+    --indent_level_;
+    consumeInto(line_);
+    if (at(TK::Colon) && at(TK::Identifier, 1)) {
+      consumeInto(line_);
+      consumeInto(line_);
+    }
+    addLine();
+  }
+
   auto warnIncompatibleConditional(Token tok) -> void {
     warnings_.push_back({
         .location = tok.location(),
@@ -774,6 +1033,16 @@ class SVParser {
     for (auto trivia : tok.trivia()) {
       if (trivia.kind == TriviaKind::EndOfLine ||
           trivia.kind == TriviaKind::LineComment) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  [[nodiscard]] static auto hasLeadingComment(Token tok) -> bool {
+    for (auto trivia : tok.trivia()) {
+      if (trivia.kind == TriviaKind::LineComment ||
+          trivia.kind == TriviaKind::BlockComment) {
         return true;
       }
     }
@@ -888,9 +1157,8 @@ class SVParser {
     block_stack_ = state.block_stack;
   }
 
-  [[nodiscard]] auto structuralStateCompatible(const ParserState& lhs,
-                                               const ParserState& rhs) const
-      -> bool {
+  [[nodiscard]] auto structuralStateCompatible(
+      const ParserState& lhs, const ParserState& rhs) const -> bool {
     return lhs.indent_level == rhs.indent_level &&
            lhs.block_stack == rhs.block_stack;
   }
@@ -1116,6 +1384,13 @@ class SVParser {
           parseCase(block->close_kind);
           break;
         case BlockLayout::Opaque:
+          if (block->close_kind == TK::EndGroupKeyword &&
+              style_.get().expand_coverpoints) {
+            if (const auto scan = scanSimpleCovergroup()) {
+              parseSimpleCovergroup(*scan);
+              break;
+            }
+          }
           parseOpaqueBlock(block->close_kind);
           break;
       }
@@ -1187,6 +1462,8 @@ class SVParser {
       case TK::LogicKeyword:
       case TK::ParameterKeyword:
       case TK::ReturnKeyword:
+      case TK::RandKeyword:
+      case TK::RandCKeyword:
       case TK::StringKeyword:
       case TK::TimeKeyword:
       case TK::VoidKeyword:
@@ -1195,6 +1472,17 @@ class SVParser {
 
       case TK::TypedefKeyword:
         parseTypedef();
+        break;
+
+      case TK::ConstraintKeyword:
+        if (style_.get().distribution_items_alignment !=
+            AlignmentPolicy::kInfer) {
+          if (const auto scan = scanDistributionConstraint()) {
+            parseDistributionConstraint(*scan);
+            break;
+          }
+        }
+        parseUnsupportedConstruct();
         break;
 
       default:
@@ -1262,6 +1550,9 @@ class SVParser {
       while (at(TK::Directive)) {
         addLine();
         parseDirectiveLine();
+      }
+      if (style_.get().break_after_parameter_override) {
+        addLine();
       }
     }
     consumeInto(line_);  // instance name
@@ -1441,6 +1732,13 @@ class SVParser {
       return parenDepth == 0 && bracketDepth == 0 && braceDepth == 0;
     };
 
+    ListCommaPlacement commaPlacement = ListCommaPlacement::kTrailing;
+    if (kind == ListKind::kPortDeclarations) {
+      commaPlacement = style_.get().port_list_comma_placement;
+    } else if (kind == ListKind::kFormalParameters) {
+      commaPlacement = style_.get().parameter_list_comma_placement;
+    }
+
     while (!at(TK::EndOfFile)) {
       if (at(TK::CloseParenthesis) && atTopLevel()) {
         break;
@@ -1462,8 +1760,22 @@ class SVParser {
       }
 
       if (at(TK::Comma) && atTopLevel()) {
-        consumeInto(line_);
-        addLine(listItemIndentation(kind));
+        // A comment before a comma belongs to that token's leading trivia.
+        // Moving the token to the previous unwrapped line cannot move it
+        // across the comment in the printed source.
+        const bool commentBarrier =
+            hasLeadingNewline(peek()) && hasLeadingComment(peek());
+        const bool leading = commentBarrier ||
+                             commaPlacement == ListCommaPlacement::kLeading ||
+                             (commaPlacement == ListCommaPlacement::kPreserve &&
+                              hasLeadingNewline(peek()));
+        if (leading) {
+          addLine(listItemIndentation(kind));
+          consumeInto(line_);
+        } else {
+          consumeInto(line_);
+          addLine(listItemIndentation(kind));
+        }
         continue;
       }
 
@@ -1506,6 +1818,13 @@ class SVParser {
 
   // module foo #(...) (...); ... endmodule
   auto parseStructuralBlock(TK closeKw) -> void {
+    const bool isModule = closeKw == TK::EndModuleKeyword;
+    const auto startModuleList = [this](ListOpening opening) {
+      if (opening == ListOpening::kNextLine ||
+          (opening == ListOpening::kPreserve && hasLeadingNewline(peek()))) {
+        addLine();
+      }
+    };
     consumeInto(line_);  // module / interface / ...
     if (at(TK::AutomaticKeyword) || at(TK::StaticKeyword)) {
       consumeInto(line_);
@@ -1516,8 +1835,14 @@ class SVParser {
     }
     // optional #(formal parameter list)
     if (at(TK::Hash)) {
+      if (isModule) {
+        startModuleList(style_.get().module_parameter_list_opening);
+      }
       consumeInto(line_);
       parseParenthesizedList(ListKind::kFormalParameters);
+    }
+    if (isModule && at(TK::OpenParenthesis)) {
+      startModuleList(style_.get().module_port_list_opening);
     }
     parseParenthesizedList(ListKind::kPortDeclarations);
     if (at(TK::Semicolon)) {
