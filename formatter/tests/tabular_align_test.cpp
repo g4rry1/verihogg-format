@@ -48,6 +48,247 @@ TEST_F(TabularAlignerTest, TwoPortsSameStructureAlignColumns) {
       << result;
 }
 
+TEST_F(TabularAlignerTest, PortAlignmentPolicyUsesAnsiPortContext) {
+  constexpr std::string_view source =
+      "module m (input   logic      a, output  logic bb); "
+      "logic x; bit yy; endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.port_declarations_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto flushLeft = formatText(source, style);
+  EXPECT_NE(flushLeft.find("input logic a,"), std::string::npos);
+  EXPECT_NE(flushLeft.find("output logic bb"), std::string::npos);
+  EXPECT_NE(flushLeft.find("logic    x;"), std::string::npos);
+
+  style.port_declarations_alignment = format::AlignmentPolicy::kPreserve;
+  const auto preserved = formatText(source, style);
+  EXPECT_NE(preserved.find("input   logic      a,"), std::string::npos);
+  EXPECT_NE(preserved.find("output  logic bb"), std::string::npos);
+  EXPECT_EQ(formatText(preserved, style), preserved);
+}
+
+TEST_F(TabularAlignerTest, ExplicitPortAlignAlsoFormatsSinglePort) {
+  auto style = format::FormatStyle::defaults();
+  const auto inferred =
+      formatText("module m (input logic a); endmodule\n", style);
+  style.port_declarations_alignment = format::AlignmentPolicy::kAlign;
+  const auto aligned =
+      formatText("module m (input logic a); endmodule\n", style);
+  EXPECT_NE(inferred.find("input logic a"), std::string::npos);
+  EXPECT_NE(aligned.find("input  logic        a"), std::string::npos);
+}
+
+TEST_F(TabularAlignerTest, ModuleVariableAndAssignmentPoliciesStaySeparate) {
+  constexpr std::string_view source =
+      "module m;\nlogic a;\nbit bb;\nlogic cc=1;\nlogic d=2;\n"
+      "always_comb begin\na=1;\nbb=2;\nend\nendmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.module_net_variable_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto variables_flush_left = formatText(source, style);
+  EXPECT_NE(variables_flush_left.find("logic a;"), std::string::npos);
+  EXPECT_NE(variables_flush_left.find("logic cc = 1;"), std::string::npos);
+  EXPECT_NE(variables_flush_left.find("a  = 1;"), std::string::npos);
+  EXPECT_NE(variables_flush_left.find("bb = 2;"), std::string::npos);
+
+  style.module_net_variable_alignment = format::AlignmentPolicy::kInfer;
+  style.assignment_statement_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto assignments_flush_left = formatText(source, style);
+  EXPECT_NE(assignments_flush_left.find("logic    a;"), std::string::npos);
+  EXPECT_NE(assignments_flush_left.find("logic d  = 2;"), std::string::npos);
+  EXPECT_NE(assignments_flush_left.find("a = 1;"), std::string::npos);
+  EXPECT_NE(assignments_flush_left.find("bb = 2;"), std::string::npos);
+}
+
+TEST_F(TabularAlignerTest, AssignmentPreserveKeepsSourceOperatorGaps) {
+  constexpr std::string_view source =
+      "module m;\nalways_comb begin\na  =   1;\nb=2;\nend\nendmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.assignment_statement_alignment = format::AlignmentPolicy::kPreserve;
+  const auto result = formatText(source, style);
+  EXPECT_NE(result.find("a  =   1;"), std::string::npos);
+  EXPECT_NE(result.find("b = 2;"), std::string::npos);
+  EXPECT_EQ(formatText(result, style), result);
+}
+
+TEST_F(TabularAlignerTest, FormalAndBodyParameterPoliciesAreIndependent) {
+  constexpr std::string_view source =
+      "module m #(parameter int A=1, parameter int LONG=2) ();\n"
+      "parameter int X=3; localparam int WIDE=4; endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.formal_parameters_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto formal_flush_left = formatText(source, style);
+  EXPECT_NE(formal_flush_left.find("parameter int A = 1,"), std::string::npos);
+  EXPECT_NE(formal_flush_left.find("parameter int X     = 3;"),
+            std::string::npos);
+
+  style.formal_parameters_alignment = format::AlignmentPolicy::kInfer;
+  style.parameter_declaration_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto body_flush_left = formatText(source, style);
+  EXPECT_NE(body_flush_left.find("parameter int A    = 1,"), std::string::npos);
+  EXPECT_NE(body_flush_left.find("parameter int X = 3;"), std::string::npos);
+}
+
+TEST_F(TabularAlignerTest, NamedParameterAndPortAlignmentUseOwnLists) {
+  constexpr std::string_view source =
+      "module child #(parameter int A=1, parameter int LONG=2)"
+      "(input logic a, input logic long_port); endmodule\n"
+      "module m; logic x; logic y;"
+      "child #(.A(1), .LONG(2)) u (.a(x), .long_port(y)); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.named_parameter_alignment = format::AlignmentPolicy::kAlign;
+  const auto parameters_aligned = formatText(source, style);
+  EXPECT_NE(parameters_aligned.find(".A    (1)"), std::string::npos);
+  EXPECT_NE(parameters_aligned.find(".LONG (2)"), std::string::npos);
+  EXPECT_NE(parameters_aligned.find(".a(x)"), std::string::npos);
+
+  style.named_parameter_alignment = format::AlignmentPolicy::kInfer;
+  style.named_port_alignment = format::AlignmentPolicy::kAlign;
+  const auto ports_aligned = formatText(source, style);
+  EXPECT_NE(ports_aligned.find(".A(1)"), std::string::npos);
+  EXPECT_NE(ports_aligned.find(".a         (x)"), std::string::npos);
+  EXPECT_NE(ports_aligned.find(".long_port (y)"), std::string::npos);
+  EXPECT_EQ(formatText(ports_aligned, style), ports_aligned);
+}
+
+TEST_F(TabularAlignerTest, EnumStructAndClassPoliciesChangeOnlyTheirRows) {
+  auto style = format::FormatStyle::defaults();
+  style.enum_assignment_statement_alignment =
+      format::AlignmentPolicy::kFlushLeft;
+  const auto enum_result = formatText(
+      "module m; typedef enum int {A=1,LONG=2} e_t; endmodule\n", style);
+  EXPECT_NE(enum_result.find("A = 1,"), std::string::npos);
+  EXPECT_NE(enum_result.find("LONG = 2"), std::string::npos);
+
+  style = format::FormatStyle::defaults();
+  style.struct_union_members_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto struct_result = formatText(
+      "module m; typedef struct packed {logic a; bit [3:0] long_name;} "
+      "s_t; endmodule\n",
+      style);
+  EXPECT_NE(struct_result.find("logic a;"), std::string::npos);
+  EXPECT_NE(struct_result.find("bit [3:0] long_name;"), std::string::npos);
+
+  style = format::FormatStyle::defaults();
+  style.class_member_variable_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto class_result = formatText(
+      "class C; int a; bit bb; int c=1; bit dd=2; endclass\n", style);
+  EXPECT_NE(class_result.find("int a;"), std::string::npos);
+  EXPECT_NE(class_result.find("bit bb;"), std::string::npos);
+  EXPECT_NE(class_result.find("int c = 1;"), std::string::npos);
+  EXPECT_NE(class_result.find("bit dd = 2;"), std::string::npos);
+}
+
+TEST_F(TabularAlignerTest, CaseItemAlignmentAndPreserveHandleLabelColon) {
+  constexpr std::string_view source =
+      "module m; always_comb begin case (a)"
+      "1  : x=1; 100: x=2; endcase end endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.case_items_alignment = format::AlignmentPolicy::kAlign;
+  const auto aligned = formatText(source, style);
+  EXPECT_NE(aligned.find("1   : x = 1;"), std::string::npos);
+  EXPECT_NE(aligned.find("100 : x = 2;"), std::string::npos);
+
+  style.case_items_alignment = format::AlignmentPolicy::kPreserve;
+  const auto preserved = formatText(source, style);
+  EXPECT_NE(preserved.find("1  : x = 1;"), std::string::npos);
+  EXPECT_NE(preserved.find("100: x = 2;"), std::string::npos);
+  EXPECT_EQ(formatText(preserved, style), preserved);
+}
+
+TEST_F(TabularAlignerTest, NamedParenthesisBothAlignmentPadsClosingSide) {
+  constexpr std::string_view source =
+      "module m; foo #(.A(1), .LONG(12345)) u "
+      "(.a(x), .long_port(x+y)); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.named_parameter_alignment = format::AlignmentPolicy::kAlign;
+  style.named_port_alignment = format::AlignmentPolicy::kAlign;
+  const auto openings_only = formatText(source, style);
+  EXPECT_NE(openings_only.find(".A    (1)"), std::string::npos);
+  EXPECT_NE(openings_only.find(".a         (x)"), std::string::npos);
+
+  style.named_parameter_paren_alignment = format::ParenAlignment::kBoth;
+  const auto parameter_both = formatText(source, style);
+  EXPECT_NE(parameter_both.find(".A    (1    )"), std::string::npos);
+  EXPECT_NE(parameter_both.find(".a         (x)"), std::string::npos);
+
+  style.named_port_paren_alignment = format::ParenAlignment::kBoth;
+  const auto both = formatText(source, style);
+  EXPECT_NE(both.find(".a         (x    )"), std::string::npos);
+  EXPECT_EQ(formatText(both, style), both);
+}
+
+TEST_F(TabularAlignerTest, PortDimensionRightAlignmentOptionsAreIndependent) {
+  constexpr std::string_view source =
+      "module m (input logic [7:0] a[3:0], "
+      "input logic [15:0] long_name[7:0], "
+      "output logic [1:0] x[15:0]); endmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.port_declarations_right_align_packed_dimensions = true;
+  const auto packed = formatText(source, style);
+  EXPECT_NE(packed.find("logic  [7:0]"), std::string::npos);
+  EXPECT_NE(packed.find("logic [15:0]"), std::string::npos);
+  EXPECT_NE(packed.find("a[3:0]"), std::string::npos);
+
+  style.port_declarations_right_align_packed_dimensions = false;
+  style.port_declarations_right_align_unpacked_dimensions = true;
+  const auto unpacked = formatText(source, style);
+  EXPECT_NE(unpacked.find("logic [7:0]"), std::string::npos);
+  EXPECT_NE(unpacked.find("a         [3:0]"), std::string::npos);
+  EXPECT_NE(unpacked.find("long_name [7:0]"), std::string::npos);
+  EXPECT_EQ(formatText(unpacked, style), unpacked);
+}
+
+TEST_F(TabularAlignerTest, DistributionAlignmentUsesDistItemContext) {
+  constexpr std::string_view source =
+      "class C; rand int x; constraint c { x dist "
+      "{1 := 1, [2:4] := 10}; } endclass\n";
+  auto style = format::FormatStyle::defaults();
+  style.distribution_items_alignment = format::AlignmentPolicy::kFlushLeft;
+  const auto flush_left = formatText(source, style);
+  EXPECT_NE(flush_left.find("1 := 1,"), std::string::npos);
+  EXPECT_NE(flush_left.find("[2:4] := 10"), std::string::npos);
+
+  style.distribution_items_alignment = format::AlignmentPolicy::kAlign;
+  const auto aligned = formatText(source, style);
+  EXPECT_NE(aligned.find("1     := 1,"), std::string::npos);
+  EXPECT_NE(aligned.find("[2:4] := 10"), std::string::npos);
+  EXPECT_EQ(formatText(aligned, style), aligned);
+}
+
+TEST_F(TabularAlignerTest, BlankLineBoundarySplitsDeclarationGroups) {
+  constexpr std::string_view source =
+      "module m;\nlogic a;\nbit b;\n\ninteger c;\nbit d;\nendmodule\n";
+  auto style = format::FormatStyle::defaults();
+  const auto continuous = formatText(source, style);
+  style.alignment_group_boundary = format::AlignmentGroupBoundary::kBlankLines;
+  const auto split = formatText(source, style);
+  EXPECT_NE(continuous.find("logic      a;"), std::string::npos);
+  EXPECT_NE(split.find("logic    a;"), std::string::npos);
+  EXPECT_NE(split.find("integer    c;"), std::string::npos);
+}
+
+TEST_F(TabularAlignerTest, StandaloneCommentBoundarySplitsGroups) {
+  constexpr std::string_view source =
+      "module m;\nlogic a;\nbit b;\n// section\n"
+      "integer c;\nbit d;\nendmodule\n";
+  auto style = format::FormatStyle::defaults();
+  style.alignment_group_boundary =
+      format::AlignmentGroupBoundary::kSeparatorComments;
+  const auto split = formatText(source, style);
+  EXPECT_NE(split.find("logic    a;"), std::string::npos);
+  EXPECT_NE(split.find("// section"), std::string::npos);
+  style.alignment_group_boundary =
+      format::AlignmentGroupBoundary::kBlankLinesAndSeparatorComments;
+  EXPECT_EQ(formatText(source, style), split);
+
+  style.alignment_group_boundary =
+      format::AlignmentGroupBoundary::kSeparatorComments;
+  const auto trailingComment = formatText(
+      "module m;\nlogic a; // note\nbit b;\n"
+      "integer c;\nbit d;\nendmodule\n",
+      style);
+  EXPECT_NE(trailingComment.find("logic      a;"), std::string::npos);
+}
+
 // Three ports — all three name tokens must start at the same column.
 TEST_F(TabularAlignerTest, ThreePortsNameColumnAligned) {
   const std::string result = formatText(
