@@ -1,6 +1,10 @@
 #pragma once
 
 #include <slang/parsing/Token.h>
+#include <slang/syntax/SyntaxKind.h>
+
+#include <algorithm>
+#include <vector>
 
 namespace format {
 
@@ -113,6 +117,19 @@ enum class TokenType : uint8_t {
 
 struct FormatToken {
   slang::parsing::Token token{};
+  struct SyntaxAncestor {
+    slang::syntax::SyntaxKind kind;
+    size_t start;
+    size_t end;
+    [[nodiscard]] auto operator==(const SyntaxAncestor&) const -> bool =
+                                                                      default;
+  };
+  // CST ancestors from the closest node outward. Values outlive the temporary
+  // SyntaxTree; an empty list means no reliable CST match was found.
+  std::vector<slang::syntax::SyntaxKind> syntax_context;
+  // Source spans distinguish separate nodes of the same kind (for example,
+  // adjacent if statements). Offsets refer to the original input.
+  std::vector<SyntaxAncestor> syntax_ancestors;
   InterTokenInfo before{};
   InterTokenDecision decision{};
   GroupBalancing balancing{GroupBalancing::kNone};
@@ -121,5 +138,16 @@ struct FormatToken {
   FormatToken* matching_bracket = nullptr;  // matching bracket/begin-end pair
   size_t nesting_level = 0;
 };
+
+[[nodiscard]] inline auto hasSyntaxAncestor(
+    const FormatToken& token, slang::syntax::SyntaxKind kind) -> bool {
+  return std::ranges::find(token.syntax_context, kind) !=
+         token.syntax_context.end();
+}
+
+[[nodiscard]] inline auto hasDirectSyntaxParent(
+    const FormatToken& token, slang::syntax::SyntaxKind kind) -> bool {
+  return !token.syntax_context.empty() && token.syntax_context.front() == kind;
+}
 
 }  // namespace format

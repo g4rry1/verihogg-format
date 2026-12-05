@@ -3,18 +3,91 @@
 #include <slang/parsing/Token.h>
 #include <slang/parsing/TokenKind.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <optional>
 #include <vector>
 
 namespace format {
 namespace {
 
 using TK = slang::parsing::TokenKind;
+using SK = slang::syntax::SyntaxKind;
 using TriviaKind = slang::parsing::TriviaKind;
 using Line = UnwrappedLine<FormatToken>;
 
 enum class HeaderKind : uint8_t { kNone, kStatement, kIf, kElseIf, kElse };
+
+[[nodiscard]] auto headerOwner(const Line& line)
+    -> std::optional<FormatToken::SyntaxAncestor> {
+  for (const auto& token : line.tokens) {
+    std::optional<SK> owner_kind;
+    switch (token.token.kind) {
+      case TK::IfKeyword:
+      case TK::ElseKeyword:
+        owner_kind = SK::ConditionalStatement;
+        break;
+      case TK::AlwaysKeyword:
+        owner_kind = SK::AlwaysBlock;
+        break;
+      case TK::AlwaysCombKeyword:
+        owner_kind = SK::AlwaysCombBlock;
+        break;
+      case TK::AlwaysFFKeyword:
+        owner_kind = SK::AlwaysFFBlock;
+        break;
+      case TK::AlwaysLatchKeyword:
+        owner_kind = SK::AlwaysLatchBlock;
+        break;
+      case TK::InitialKeyword:
+        owner_kind = SK::InitialBlock;
+        break;
+      case TK::FinalKeyword:
+        owner_kind = SK::FinalBlock;
+        break;
+      case TK::ForKeyword:
+        owner_kind = SK::ForLoopStatement;
+        break;
+      case TK::ForeachKeyword:
+        owner_kind = SK::ForeachLoopStatement;
+        break;
+      case TK::ForeverKeyword:
+        owner_kind = SK::ForeverStatement;
+        break;
+      case TK::WhileKeyword:
+      case TK::RepeatKeyword:
+        owner_kind = SK::LoopStatement;
+        break;
+      default:
+        if (token.type == TokenType::kCaseLabelColon) {
+          for (const auto& ancestor : token.syntax_ancestors) {
+            if (ancestor.kind == SK::StandardCaseItem ||
+                ancestor.kind == SK::DefaultCaseItem) {
+              return ancestor;
+            }
+          }
+        }
+        break;
+    }
+    if (owner_kind) {
+      for (const auto& ancestor : token.syntax_ancestors) {
+        if (ancestor.kind == *owner_kind) {
+          return ancestor;
+        }
+      }
+      return std::nullopt;
+    }
+  }
+  return std::nullopt;
+}
+
+[[nodiscard]] auto sharesOwner(
+    const Line& line, const FormatToken::SyntaxAncestor& owner) -> bool {
+  return !line.tokens.empty() &&
+         std::ranges::find(line.tokens.front().syntax_ancestors, owner) !=
+             line.tokens.front().syntax_ancestors.end();
+}
 
 // Only headers with one unbraced statement may absorb a body. Indentation
 // alone cannot distinguish these from module/function headers or named blocks.
@@ -221,6 +294,7 @@ auto LineJoiner::join(std::vector<Line>& lines) const -> void {
   while (i < lines.size()) {
     const Line& anchor = lines.at(i);
     HeaderKind kind = headerKind(anchor);
+    const auto owner = headerOwner(anchor);
     if (!anchor.tokens.empty() &&
         anchor.tokens.back().token.kind == TK::Semicolon) {
       kind = HeaderKind::kNone;
@@ -229,8 +303,14 @@ auto LineJoiner::join(std::vector<Line>& lines) const -> void {
     size_t end = i + 1;
     const auto isBody = [&](size_t index) {
       const auto& body = lines.at(index);
-      return body.nesting_level - anchor.nesting_level == 1 &&
-             isSimpleBody(body) && !hasTrailingComment(lines, index);
+      const bool belongs_to_header =
+          owner && !body.tokens.empty() &&
+                  !body.tokens.front().syntax_ancestors.empty()
+              ? sharesOwner(body, *owner)
+              : body.nesting_level > anchor.nesting_level &&
+                    body.nesting_level - anchor.nesting_level == 1;
+      return belongs_to_header && isSimpleBody(body) &&
+             !hasTrailingComment(lines, index);
     };
     if (kind != HeaderKind::kNone && canFlatten(anchor, true) &&
         fits(anchor, remaining, true) && end < lines.size() && isBody(end) &&
@@ -243,6 +323,9 @@ auto LineJoiner::join(std::vector<Line>& lines) const -> void {
         const HeaderKind branchKind = headerKind(branch);
         size_t branchBudget = remaining;
         if (branch.nesting_level != anchor.nesting_level ||
+            (owner && !branch.tokens.empty() &&
+             !branch.tokens.front().syntax_ancestors.empty() &&
+             !sharesOwner(branch, *owner)) ||
             (!branch.tokens.empty() &&
              branch.tokens.back().token.kind == TK::Semicolon) ||
             (branchKind != HeaderKind::kElse &&

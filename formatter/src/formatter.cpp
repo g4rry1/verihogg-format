@@ -18,6 +18,7 @@
 #include "pipeline/printer.h"
 #include "pipeline/tabular_aligner.h"
 #include "pipeline/token_annotator.h"
+#include "pipeline/token_context_collector.h"
 #include "pipeline/token_normalizer.h"
 #include "pipeline/tree_unwrapper.h"
 
@@ -29,8 +30,9 @@ auto format(gsl::span<const slang::parsing::Token> tokens, FormatStyle style,
   auto normalized_tokens = normalizeTokens(tokens, normalizer_allocator);
   auto unwrapped = TreeUnwrapper(normalized_tokens, style, original_source)
                        .unwrapWithDiagnostics();
+  auto contextualized = collectTokenContexts(unwrapped.lines, original_source);
   auto annotated = TokenAnnotator(style).annotateWithDiagnostics(
-      unwrapped.lines, original_source);
+      contextualized, original_source);
   PolicyAssigner(style).assign(annotated.lines);
   LineJoiner(style).join(annotated.lines);
   align(annotated.lines, style);

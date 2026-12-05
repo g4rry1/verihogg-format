@@ -30,6 +30,9 @@ class TokenAnnotator {
   [[nodiscard]] auto annotateWithDiagnostics(
       const std::vector<UnwrappedLine<slang::parsing::Token>>& lines,
       std::string_view original_source) -> AnnotationResult;
+  [[nodiscard]] auto annotateWithDiagnostics(
+      const std::vector<UnwrappedLine<FormatToken>>& lines,
+      std::string_view original_source) -> AnnotationResult;
 
  private:
   // Runs three sequential passes for a single logical line.
@@ -50,19 +53,9 @@ class TokenAnnotator {
   // depends on nesting depth and the presence of a matching token.
   auto matchBrackets(gsl::span<FormatToken> tokens) const -> void;
 
-  // Pass 2: Semantic analysis
-  // Determines the TokenType of each token - its role in the formatting
-  // context. The same TokenKind may receive different TokenType depending on
-  // the context:
-  //   TokenKind::LessThan  ->  kBinaryOperator  (a < b)
-  //                        ->  kOpenGroup       (#(params))
-  //   TokenKind::Comma     ->  kPortListComma / kParameterListComma / ...
-  //
-  // Uses results from matchBrackets (nesting_level, matching_bracket)
-  // and an internal AnnotationContext stack to track the current region
-  // (inside a port list, inside an expression, etc.).
-  // label_colon, when set, is the index of the ':' that terminates a
-  // case-item label line.
+  // Pass 2: classify each token using its CST role when available and the
+  // neighboring tokens / delimiters in this unwrapped line. label_colon is
+  // the TreeUnwrapper fallback for a case-item label in incomplete syntax.
   auto determineTokenTypes(gsl::span<FormatToken> tokens,
                            std::optional<size_t> label_colon) const -> void;
 

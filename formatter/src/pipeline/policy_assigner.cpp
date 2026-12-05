@@ -34,7 +34,8 @@ using Line = PolicyAssigner::Line;
 }
 
 [[nodiscard]] auto isCaseItemLabel(const Line& line) -> bool {
-  if (line.tokens.empty() || line.tokens.back().token.kind != TK::Colon) {
+  if (line.tokens.empty() ||
+      line.tokens.back().type != TokenType::kCaseLabelColon) {
     return false;
   }
   for (const auto& ft : line.tokens) {

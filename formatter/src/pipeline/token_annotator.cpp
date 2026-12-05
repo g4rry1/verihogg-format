@@ -29,6 +29,7 @@ namespace format {
 namespace {
 
 using TK = slang::parsing::TokenKind;
+using SK = slang::syntax::SyntaxKind;
 
 // -- Penalties for line breaks -----------------------------------------------
 struct Penalty {
@@ -148,8 +149,8 @@ auto TokenAnnotator::matchBrackets(gsl::span<FormatToken> tokens) const
 // ---------------------------------------------------------------------------
 
 auto TokenAnnotator::determineTokenTypes(
-    gsl::span<FormatToken> tokens, std::optional<size_t> label_colon) const
-    -> void {
+    gsl::span<FormatToken> tokens,
+    std::optional<size_t> label_colon) const -> void {
   std::stack<Context> ctx;
   ctx.push(Context::kTopLevel);
 
@@ -314,7 +315,9 @@ auto TokenAnnotator::determineTokenTypes(
         continue;
 
       case TK::Colon:
-        if (label_colon && i == *label_colon) {
+        if (hasDirectSyntaxParent(ft, SK::StandardCaseItem) ||
+            hasDirectSyntaxParent(ft, SK::DefaultCaseItem) ||
+            (label_colon && i == *label_colon)) {
           ft.type = TokenType::kCaseLabelColon;
         } else {
           ft.type = (ctx.top() == Context::kIndex) ? TokenType::kRangeColon
@@ -392,6 +395,8 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::RightShiftEqual:
       case TK::TripleLeftShiftEqual:
       case TK::TripleRightShiftEqual:
+      case TK::ColonEquals:
+      case TK::ColonSlash:
         ft.type = TokenType::kAssignmentOperator;
         continue;
 
@@ -510,9 +515,20 @@ auto TokenAnnotator::determineTokenTypes(
             std::ranges::equal(
                 tokens.first(i), kEmptyOverridePrefix, {},
                 [](const FormatToken& token) { return token.token.kind; });
-        if (next_is_module_name) {
+        if (hasDirectSyntaxParent(ft, SK::InstanceName)) {
+          ft.type = TokenType::kInstanceName;
+        } else if (hasDirectSyntaxParent(ft, SK::NamedPortConnection)) {
+          ft.type = TokenType::kPortName;
+        } else if (hasDirectSyntaxParent(ft, SK::NamedParamAssignment)) {
+          ft.type = TokenType::kParameterName;
+        } else if (hasDirectSyntaxParent(ft, SK::Declarator) &&
+                   (hasSyntaxAncestor(ft, SK::ImplicitAnsiPort) ||
+                    hasSyntaxAncestor(ft, SK::ExplicitAnsiPort))) {
+          ft.type = TokenType::kPortName;
+        } else if (hasDirectSyntaxParent(ft, SK::HierarchyInstantiation)) {
+          ft.type = TokenType::kTypeName;
+        } else if (next_is_module_name) {
           ft.type = TokenType::kModuleName;
-          next_is_module_name = false;
         } else if ((i == 1 &&
                     tokens.front().token.kind == TK::CloseParenthesis) ||
                    followsEmptyOverride || prev_type == TokenType::kTypeName) {
@@ -529,6 +545,7 @@ auto TokenAnnotator::determineTokenTypes(
         } else {
           ft.type = TokenType::kGeneric;
         }
+        next_is_module_name = false;
         continue;
       }
 
@@ -554,6 +571,16 @@ auto TokenAnnotator::determineTokenTypes(
       case TK::StaticKeyword:
       case TK::ImplementsKeyword:
       case TK::NewKeyword:
+      case TK::RandKeyword:
+      case TK::RandCKeyword:
+      case TK::ConstraintKeyword:
+      case TK::DistKeyword:
+      case TK::CoverGroupKeyword:
+      case TK::EndGroupKeyword:
+      case TK::CoverPointKeyword:
+      case TK::BinsKeyword:
+      case TK::IgnoreBinsKeyword:
+      case TK::IllegalBinsKeyword:
         ft.type = TokenType::kGeneric;
         continue;
 
@@ -906,6 +933,121 @@ auto implComputeInterTokenInfo(gsl::span<FormatToken> tokens) -> void {
   }
 }
 
+[[nodiscard]] auto sourceGapHasWhitespace(const FormatToken& right) -> bool {
+  return std::ranges::any_of(right.token.trivia(), [](const auto& trivia) {
+    return trivia.kind == slang::parsing::TriviaKind::Whitespace ||
+           trivia.kind == slang::parsing::TriviaKind::EndOfLine;
+  });
+}
+
+[[nodiscard]] auto dimensionSpaces(DimensionSpacing spacing,
+                                   const FormatToken& right) -> size_t {
+  switch (spacing) {
+    case DimensionSpacing::kCompact:
+      return 0;
+    case DimensionSpacing::kSpace:
+      return 1;
+    case DimensionSpacing::kPreserve:
+      return sourceGapHasWhitespace(right) ? 1 : 0;
+  }
+  return 0;
+}
+
+[[nodiscard]] auto isUnaryIndexOperator(const FormatToken& token) -> bool {
+  if (token.syntax_context.empty()) {
+    return false;
+  }
+  switch (token.syntax_context.front()) {
+    case SK::UnaryPlusExpression:
+    case SK::UnaryMinusExpression:
+    case SK::UnaryBitwiseAndExpression:
+    case SK::UnaryBitwiseOrExpression:
+    case SK::UnaryBitwiseXorExpression:
+    case SK::UnaryBitwiseNandExpression:
+    case SK::UnaryBitwiseNorExpression:
+    case SK::UnaryBitwiseXnorExpression:
+      return true;
+    default:
+      return false;
+  }
+}
+
+[[nodiscard]] auto isSelectionOperator(const FormatToken& token) -> bool {
+  if (!hasSyntaxAncestor(token, SK::ElementSelect)) {
+    return false;
+  }
+  return token.type == TokenType::kRangeColon ||
+         (token.type == TokenType::kIndexedOperator &&
+          !isUnaryIndexOperator(token));
+}
+
+[[nodiscard]] auto namedPadding(const FormatToken& parenthesis,
+                                const FormatStyle& style) -> ParenPadding {
+  if (hasDirectSyntaxParent(parenthesis, SK::NamedPortConnection)) {
+    return style.named_port_paren_padding;
+  }
+  if (hasDirectSyntaxParent(parenthesis, SK::NamedParamAssignment)) {
+    return style.named_parameter_paren_padding;
+  }
+  return ParenPadding::kCompact;
+}
+
+auto applyConfiguredSpacing(gsl::span<FormatToken> tokens,
+                            const FormatStyle& style) -> void {
+  for (size_t i = 1; i < tokens.size(); ++i) {
+    const FormatToken& left = tokens[i - 1];
+    FormatToken& right = tokens[i];
+    const TK lk = left.token.kind;
+    const TK rk = right.token.kind;
+
+    if (rk == TK::Colon && i + 1 < tokens.size() &&
+        tokens[i + 1].token.kind == TK::CoverPointKeyword) {
+      right.before.spaces_required = 0;
+      continue;
+    }
+
+    if (lk == TK::Identifier && rk == TK::Hash &&
+        hasDirectSyntaxParent(right, SK::ParameterValueAssignment) &&
+        hasSyntaxAncestor(right, SK::ClassName) &&
+        hasSyntaxAncestor(right, SK::TypedefDeclaration)) {
+      right.before.spaces_required = style.class_parameter_space ? 1 : 0;
+      continue;
+    }
+
+    if ((lk == TK::OpenParenthesis && rk != TK::CloseParenthesis &&
+         namedPadding(left, style) == ParenPadding::kSpaced) ||
+        (rk == TK::CloseParenthesis && lk != TK::OpenParenthesis &&
+         namedPadding(right, style) == ParenPadding::kSpaced)) {
+      right.before.spaces_required = 1;
+      continue;
+    }
+
+    if (lk == TK::CloseBracket && rk == TK::OpenBracket &&
+        hasDirectSyntaxParent(left, SK::VariableDimension) &&
+        hasDirectSyntaxParent(right, SK::VariableDimension) &&
+        !hasSyntaxAncestor(right, SK::Declarator)) {
+      right.before.spaces_required =
+          dimensionSpaces(style.packed_dimension_separator, right);
+      continue;
+    }
+
+    if (lk == TK::Identifier && rk == TK::OpenBracket &&
+        hasDirectSyntaxParent(left, SK::Declarator) &&
+        hasDirectSyntaxParent(right, SK::VariableDimension) &&
+        hasSyntaxAncestor(right, SK::Declarator)) {
+      right.before.spaces_required =
+          dimensionSpaces(style.spacing_before_unpacked_dimensions, right);
+      continue;
+    }
+
+    if (!style.compact_indexing_and_selections && lk != TK::OpenBracket &&
+        rk != TK::CloseBracket &&
+        (isSelectionOperator(left) || isSelectionOperator(right))) {
+      right.before.spaces_required = 1;
+    }
+  }
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -918,6 +1060,7 @@ auto TokenAnnotator::annotateSpan(gsl::span<FormatToken> tokens,
   matchBrackets(tokens);
   determineTokenTypes(tokens, label_colon);
   implComputeInterTokenInfo(tokens);
+  applyConfiguredSpacing(tokens, style.get());
 }
 
 auto TokenAnnotator::annotateUnwrappedLine(
@@ -974,9 +1117,8 @@ struct AnnotationFailure {
   return false;
 }
 
-[[nodiscard]] auto validateLine(
-    const UnwrappedLine<slang::parsing::Token>& line)
-    -> std::optional<AnnotationFailure> {
+[[nodiscard]] auto validateLine(const UnwrappedLine<slang::parsing::Token>&
+                                    line) -> std::optional<AnnotationFailure> {
   std::vector<TK> bracket_stack;
   std::vector<std::pair<size_t, slang::SourceLocation>> questions;
   for (size_t i = 0; i < line.tokens.size(); ++i) {
@@ -1041,8 +1183,8 @@ struct AnnotationFailure {
 }
 
 [[nodiscard]] auto canResumeAt(const UnwrappedLine<FormatToken>& line,
-                               std::string_view source, size_t failed_offset)
-    -> bool {
+                               std::string_view source,
+                               size_t failed_offset) -> bool {
   if (line.is_opaque || line.tokens.empty()) {
     return false;
   }
@@ -1059,6 +1201,21 @@ struct AnnotationFailure {
 auto TokenAnnotator::annotateWithDiagnostics(
     const std::vector<UnwrappedLine<slang::parsing::Token>>& lines,
     std::string_view original_source) -> AnnotationResult {
+  std::vector<UnwrappedLine<FormatToken>> converted;
+  converted.reserve(lines.size());
+  for (const auto& line : lines) {
+    converted.push_back(
+        line.map([](const slang::parsing::Token& tok) -> FormatToken {
+          return FormatToken{
+              .token = tok, .syntax_context = {}, .syntax_ancestors = {}};
+        }));
+  }
+  return annotateWithDiagnostics(converted, original_source);
+}
+
+auto TokenAnnotator::annotateWithDiagnostics(
+    const std::vector<UnwrappedLine<FormatToken>>& lines,
+    std::string_view original_source) -> AnnotationResult {
   AnnotationResult result;
   result.lines.reserve(lines.size());
   std::vector<std::optional<AnnotationFailure>> failures;
@@ -1067,11 +1224,9 @@ auto TokenAnnotator::annotateWithDiagnostics(
   for (const auto& line : lines) {
     auto failure = original_source.empty() || line.is_opaque
                        ? std::nullopt
-                       : validateLine(line);
-    result.lines.push_back(
-        line.map([](const slang::parsing::Token& tok) -> FormatToken {
-          return FormatToken{.token = tok};
-        }));
+                       : validateLine(line.map(
+                             [](const FormatToken& ft) { return ft.token; }));
+    result.lines.push_back(line);
     if (!failure) {
       annotateUnwrappedLine(result.lines.back());
       if (!original_source.empty() && !line.is_opaque) {
