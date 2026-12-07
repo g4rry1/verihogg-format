@@ -228,6 +228,105 @@ TEST_F(ConfigLoaderTest, AllSchemaOptionsAreApplied) {
   EXPECT_TRUE(style.wrap_end_else_clauses);
 }
 
+TEST_F(ConfigLoaderTest, ContextSpacingOptionsAffectFormattedOutput) {
+  const fs::path path = writeFile("cfg.yaml",
+                                  "version: \"0.1.0\"\n"
+                                  "named_port_paren_padding: spaced\n"
+                                  "named_parameter_paren_padding: spaced\n"
+                                  "packed_dimension_separator: space\n"
+                                  "spacing_before_unpacked_dimensions: space\n"
+                                  "compact_indexing_and_selections: false\n");
+  const FormatStyle style = loadConfigFile(path);
+  constexpr std::string_view source =
+      "module m; logic [7:0][1:0] a[3:0]; assign y = a[2+1:0]; "
+      "foo #(.P(x+1)) inst (.port(x+y)); endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const std::string output =
+      format::format(tokens, style, ctx.source_text()).formatted_text;
+  EXPECT_NE(output.find("[7:0] [1:0]"), std::string::npos);
+  EXPECT_NE(output.find("a [3:0]"), std::string::npos);
+  EXPECT_NE(output.find("a[2 + 1 : 0]"), std::string::npos);
+  EXPECT_NE(output.find(".P( x + 1 )"), std::string::npos);
+  EXPECT_NE(output.find(".port( x + y )"), std::string::npos);
+  LexContext again;
+  const auto output_tokens = again.lex_string(output);
+  EXPECT_EQ(
+      format::format(output_tokens, style, again.source_text()).formatted_text,
+      output);
+}
+
+TEST_F(ConfigLoaderTest, ModuleIndentationAndClassSpacingAffectOutput) {
+  const fs::path path = writeFile("cfg.yaml",
+                                  "version: \"0.1.0\"\n"
+                                  "module_body_indentation: none\n"
+                                  "class_parameter_space: true\n");
+  const FormatStyle style = loadConfigFile(path);
+  constexpr std::string_view source =
+      "module m; typedef C#(bit) C_bit; always_comb begin x = 1; end "
+      "endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const std::string output =
+      format::format(tokens, style, ctx.source_text()).formatted_text;
+  EXPECT_NE(output.find("\ntypedef C #(bit) C_bit;"), std::string::npos);
+  EXPECT_NE(output.find("\nalways_comb begin"), std::string::npos);
+  EXPECT_NE(output.find("\n  x = 1;"), std::string::npos);
+}
+
+TEST_F(ConfigLoaderTest, ModuleAndInstanceOpeningOptionsAffectOutput) {
+  const fs::path path = writeFile("cfg.yaml",
+                                  "version: \"0.1.0\"\n"
+                                  "module_parameter_list_opening: next-line\n"
+                                  "module_port_list_opening: preserve\n"
+                                  "break_after_parameter_override: true\n");
+  const FormatStyle style = loadConfigFile(path);
+  constexpr std::string_view source =
+      "module m #(parameter int W = 8)\n(input logic a); "
+      "foo #(.P(1)) u (.a(a)); endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const std::string output =
+      format::format(tokens, style, ctx.source_text()).formatted_text;
+  EXPECT_NE(output.find("module m\n#(\n"), std::string::npos);
+  EXPECT_NE(output.find(")\n(\n"), std::string::npos);
+  EXPECT_NE(output.find("  )\n  u (\n"), std::string::npos);
+}
+
+TEST_F(ConfigLoaderTest, ModuleCommaOptionsAffectOutput) {
+  const fs::path path = writeFile("cfg.yaml",
+                                  "version: \"0.1.0\"\n"
+                                  "parameter_list_comma_placement: preserve\n"
+                                  "port_list_comma_placement: leading\n");
+  const FormatStyle style = loadConfigFile(path);
+  constexpr std::string_view source =
+      "module m #(parameter int W=8\n, parameter int D=4) "
+      "(input logic a, output logic b); endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const std::string output =
+      format::format(tokens, style, ctx.source_text()).formatted_text;
+  EXPECT_NE(output.find("8\n  , parameter"), std::string::npos);
+  EXPECT_NE(output.find("a\n  , output"), std::string::npos);
+}
+
+TEST_F(ConfigLoaderTest, PortAlignmentAndGroupBoundaryAffectOutput) {
+  const fs::path path = writeFile("cfg.yaml",
+                                  "version: \"0.1.0\"\n"
+                                  "port_declarations_alignment: flush-left\n"
+                                  "alignment_group_boundary: blank-lines\n");
+  const FormatStyle style = loadConfigFile(path);
+  constexpr std::string_view source =
+      "module m (input logic a, output logic bb);\n"
+      "logic x;\nbit yy;\n\ninteger z;\nbit q;\nendmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const std::string output =
+      format::format(tokens, style, ctx.source_text()).formatted_text;
+  EXPECT_NE(output.find("input logic a,"), std::string::npos);
+  EXPECT_NE(output.find("logic    x;"), std::string::npos);
+}
+
 TEST_F(ConfigLoaderTest, UnknownOptionReportsKeyAndPosition) {
   const fs::path path =
       writeFile("cfg.yaml", "version: \"0.1.0\"\ncolumn_limitt: 100\n");

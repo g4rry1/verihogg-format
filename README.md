@@ -183,15 +183,98 @@ parameter assignments start at four spaces and named port connections at six.
 With the built-in widths, `indent` adds two spaces and `wrap` adds four.
 Nonempty formal parameter lists use one item per line.
 
-### Reserved style options
+### Context-sensitive spacing
 
-The CLI and schema also accept reserved options that are validated and stored
-without changing output. They include per-context alignment, module body
-indentation, list opening and comma placement, parameter override line breaks,
-and spacing options. See `verihogg-format --help` and the
-[configuration schema](schemas/verihogg-format.schema.json) for the full list and
-allowed values. Boolean style options have a `--no_<name>` form to override a
-true value from a configuration file.
+The following options work through both the CLI and configuration file:
+
+| Option | Effect |
+| ------ | ------ |
+| `named_port_paren_padding: spaced` | Format `.port(expr)` as `.port( expr )`. |
+| `named_parameter_paren_padding: spaced` | Format `.PARAM(expr)` as `.PARAM( expr )`. |
+| `packed_dimension_separator: space` | Separate adjacent packed dimensions: `[7:0] [1:0]`. |
+| `spacing_before_unpacked_dimensions: space` | Separate a declared name and its first dimension: `a [3:0]`. |
+| `compact_indexing_and_selections: false` | Add spaces around binary operators and range colons in selections: `a[2 + 1 : 0]`. |
+| `class_parameter_space: true` | Format a parameterized class typedef as `typedef C #(bit) C_bit;`. |
+
+The dimension options also accept `compact` (default) and `preserve`.
+`preserve` retains whether source whitespace was present, using one space when
+it was. Empty named connections remain `()`. These rules apply when the token
+has a matching syntax context; unmatched tokens retain the ordinary spacing.
+`module_body_indentation: none` removes the extra indentation level inside
+modules, while keeping the indentation of nested blocks. It does not change
+interface bodies.
+
+`module_parameter_list_opening` and `module_port_list_opening` independently
+choose `same-line` (default), `next-line`, or `preserve` for the `#(` and `(`
+that open a module's parameter and port lists. `preserve` keeps whether a line
+break precedes the opening in the source. For example, with both set to
+`next-line`:
+
+```systemverilog
+module m
+#(
+  parameter int W = 8
+)
+(
+  input logic a
+);
+endmodule
+```
+
+`break_after_parameter_override: true` starts an instance name on a new line
+after its `#(...)` list. These layout options do not require token CST context:
+`TreeUnwrapper` already knows the module and instance boundaries.
+
+`port_list_comma_placement` and `parameter_list_comma_placement` choose where
+each existing comma sits in a port or formal parameter list. The default
+`trailing` produces `input logic a,` followed by the next item. `leading`
+produces `input logic a` followed by `, output logic b`; `preserve` keeps the
+side of the line break used by each source comma. A comment before a comma can
+keep it on the next line, because the comment must remain before that comma.
+
+`port_declarations_alignment` controls columns in ANSI module and interface
+port lists. `infer` (default) aligns groups of at least two ports; `align`
+also gives one port the column spacing; `flush-left` uses the annotator's
+minimal spacing; `preserve` keeps each source gap between columns when it is
+on one line. Tabs in preserved gaps become spaces.
+
+`module_net_variable_alignment` controls alignment of net and variable
+declarations in module and interface bodies, including initialized variables.
+`assignment_statement_alignment` controls assignment rows. Both use the same
+`infer`, `align`, `flush-left`, and `preserve` policies. An initialized
+declaration follows the declaration policy, even though it contains `=`.
+
+The same policies also control formal parameters, body `parameter` and
+`localparam` declarations, enum assignments, struct/union members, and class
+member variables. Each option applies only to its CST category.
+`named_parameter_alignment` and `named_port_alignment` line up the opening
+parentheses of named connections when set to `align`; their default `infer`
+keeps compact forms such as `.name(value)`. `case_items_alignment: align`
+lines up case-label colons; its default `infer` keeps `label:` compact.
+Set `named_parameter_paren_alignment` or `named_port_paren_alignment` to
+`both` to pad before shorter closing parentheses as well. Both settings apply
+when their corresponding named alignment option is `align`.
+
+The two `port_declarations_right_align_*_dimensions` switches line up the
+right edges of packed or unpacked dimensions in grouped ANSI port lists.
+`distribution_items_alignment` formats weighted items in a simple
+`constraint` distribution list when set to an explicit policy. The default
+`infer` keeps constraints source-preserved, as do other constraint forms.
+`expand_coverpoints: true` expands simple covergroups containing coverpoints
+and bins; covergroups with other body constructs remain source-preserved.
+
+`alignment_group_boundary` controls where tabular and assignment groups end.
+`none` (default) keeps groups across blank lines and standalone comments;
+`blank-lines` splits at an empty line; `separator-comments` splits after a
+standalone comment line; `blank-lines-and-separator-comments` uses both.
+
+### Named style profiles
+
+The named `style` profiles (`lowrisc` and `scr1`) are reserved: they currently
+use the built-in defaults. See `verihogg-format --help` and the
+[configuration schema](schemas/verihogg-format.schema.json) for the full list of
+options and allowed values. Boolean style options have a `--no_<name>` form
+to override a true value from a configuration file.
 
 ## Configuration
 
@@ -207,7 +290,7 @@ line_terminator: lf
 
 `version: "0.1.0"` is required. All other fields are optional. The formatter searches upward from each input file's directory; for stdin it searches from the current working directory. `--config PATH` selects a file explicitly. Values are applied in this order, with later values taking precedence: built-in defaults, named style profile, YAML file, CLI overrides. Different input files can therefore use different nearby config files in the same command.
 
-The config is checked against the [JSON Schema](schemas/verihogg-format.schema.json), which is embedded in the binary. Unknown keys and invalid values produce an error with file and source position. The `style` key accepts `default`, `lowrisc`, and `scr1`, but these profiles currently have the same defaults; the latter two are not tuned presets yet. Reserved style options are accepted in YAML as well as on the CLI but currently have no effect on formatting.
+The config is checked against the [JSON Schema](schemas/verihogg-format.schema.json), which is embedded in the binary. Unknown keys and invalid values produce an error with file and source position. The `style` key accepts `default`, `lowrisc`, and `scr1`, but these profiles currently have the same defaults; the latter two are not tuned presets yet.
 
 ## How it works and current limits
 
@@ -217,7 +300,7 @@ The pipeline lexes source with [slang](https://github.com/MikePopoloski/slang), 
 - Short control-flow bodies can join their headers when they fit. Blocks, directives, comments, and required breaks keep separate lines.
 - Unsupported syntax can leave a region byte-for-byte as written while surrounding supported code is reformatted. Review warnings and output before applying large in-place edits.
 - `line_terminator: auto` currently emits LF. Choose `crlf` explicitly when needed.
-- The formatter does not reflow comment text or implement the reserved style controls listed above.
+- The formatter does not reflow comment text.
 
 If formatting changes code unexpectedly, use the incorrect-formatting issue link printed by the CLI or open an [issue](https://github.com/verihogg/verihogg-format/issues/new/choose) with a small input, actual output, and expected output.
 
