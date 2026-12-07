@@ -296,6 +296,9 @@ The config is checked against the [JSON Schema](schemas/verihogg-format.schema.j
 
 The pipeline lexes source with [slang](https://github.com/MikePopoloski/slang), normalizes tokens, forms structural lines, annotates spacing, assigns layout policies, joins eligible short lines, aligns groups, optionally searches for additional line breaks, and prints the result. The formatter works on source text; it does not elaborate or compile a design.
 
+For the CST context stage and its use by later stages and options, see the
+[developer documentation](docs/token-context-collector.md).
+
 - The column limit is a soft target. Line wrapping and alignment may still leave long lines.
 - Short control-flow bodies can join their headers when they fit. Blocks, directives, comments, and required breaks keep separate lines.
 - Unsupported syntax can leave a region byte-for-byte as written while surrounding supported code is reformatted. Review warnings and output before applying large in-place edits.
