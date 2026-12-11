@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Verihogg SystemVerilog Formatter Configuration",
-  "description": "Configuration for the Verihogg SystemVerilog formatter. Named profiles are reserved and have no effect yet.",
+  "description": "Configuration for the Verihogg SystemVerilog formatter. Basic layout options and optional line-wrap optimization are implemented; other style options and named profiles are reserved and have no effect yet.",
   "type": "object",
   "additionalProperties": false,
 
@@ -87,7 +87,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of ANSI port direction, type, dimensions and name. Infer aligns groups of at least two ports; align also spaces a single port into columns; flush-left uses normalized minimal spaces; preserve keeps each source horizontal gap where available, with tabs converted to spaces.",
+      "description": "Alignment of port direction, type, dimensions and name. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -97,7 +97,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of net and variable declarations in module and interface bodies, including declarations with initializers. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps between alignment cells where available.",
+      "description": "Alignment of net and variable declarations inside blocks. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -107,7 +107,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of assignment statements. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps around the assignment operator where available.",
+      "description": "Alignment of assignment statements. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -117,7 +117,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of formal parameters in module, interface and class headers. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps between alignment cells.",
+      "description": "Alignment of formal parameters in module, interface and class headers. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -127,7 +127,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of opening parentheses in named parameter assignments. Infer keeps compact parentheses; align aligns opening parentheses in each list; flush-left uses annotated spacing; preserve keeps source gaps.",
+      "description": "Alignment of named parameters in instantiations. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -137,7 +137,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of opening parentheses in named port connections. Infer keeps compact parentheses; align aligns opening parentheses in each list; flush-left uses annotated spacing; preserve keeps source gaps.",
+      "description": "Alignment of named port connections. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -147,7 +147,7 @@
           "$ref": "#/definitions/parenAlignment"
         }
       ],
-      "description": "With named_port_alignment set to align, align opening parentheses only or also pad before closing parentheses so both sides line up.",
+      "description": "Align only opening parentheses or both parentheses when named port alignment is enabled. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "opening"
     },
 
@@ -157,7 +157,7 @@
           "$ref": "#/definitions/parenAlignment"
         }
       ],
-      "description": "With named_parameter_alignment set to align, align opening parentheses only or also pad before closing parentheses so both sides line up.",
+      "description": "Align only opening parentheses or both parentheses when named parameter alignment is enabled. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "opening"
     },
 
@@ -167,7 +167,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of parameter and localparam declarations in block bodies. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps around the assignment operator.",
+      "description": "Alignment of parameter and localparam declarations in block bodies. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -177,7 +177,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of case item label colons. Infer keeps compact labels; align lines up colons; flush-left uses annotated spacing; preserve keeps source gaps before colons.",
+      "description": "Alignment of case item labels. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -187,7 +187,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of enum elements with assignments. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps around the assignment operator.",
+      "description": "Alignment of enum elements with assignments. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -197,7 +197,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of struct and union members. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps between alignment cells.",
+      "description": "Alignment of struct and union members. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -207,7 +207,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of class member variables, including initialized declarations. Infer aligns groups of at least two rows; align also formats one row; flush-left uses annotated spacing; preserve keeps source gaps between alignment cells.",
+      "description": "Alignment of class member variables. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -217,7 +217,7 @@
           "$ref": "#/definitions/alignmentPolicy"
         }
       ],
-      "description": "Alignment of weighted items in a simple constraint distribution list. An explicit policy formats constraints containing one dist list with weighted items; infer keeps the existing source-preserving fallback. Other constraint forms remain preserved.",
+      "description": "Alignment of distribution items. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "infer"
     },
 
@@ -227,7 +227,7 @@
           "$ref": "#/definitions/moduleBodyIndentation"
         }
       ],
-      "description": "Additional indentation level for the body of a module. None removes the module body level while keeping indentation inside nested blocks; interfaces and other structural blocks are unaffected.",
+      "description": "Additional indentation level for the body of a module. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "indent"
     },
 
@@ -277,7 +277,7 @@
           "$ref": "#/definitions/listOpening"
         }
       ],
-      "description": "Placement of the opening #( of a module parameter list relative to the module name. Preserve keeps whether the source has a line break before #(. Applies to modules, not interfaces.",
+      "description": "Placement of the opening #( of a module parameter list relative to the module name. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "same-line"
     },
 
@@ -287,7 +287,7 @@
           "$ref": "#/definitions/listOpening"
         }
       ],
-      "description": "Placement of the opening ( of a module port list relative to the preceding part of the module header. Preserve keeps whether the source has a line break before (. Applies to modules, not interfaces.",
+      "description": "Placement of the opening ( of a module port list relative to the preceding part of the module header. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "same-line"
     },
 
@@ -297,7 +297,7 @@
           "$ref": "#/definitions/listCommaPlacement"
         }
       ],
-      "description": "Placement of each existing comma in a module or interface port list. Leading starts the next item with the comma; trailing ends the previous item with it; preserve keeps its source side of the line break. A comment before a comma can keep it on the next line.",
+      "description": "Placement of an existing comma relative to a line break in a port list. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "trailing"
     },
 
@@ -307,13 +307,13 @@
           "$ref": "#/definitions/listCommaPlacement"
         }
       ],
-      "description": "Placement of each existing comma in a formal parameter list. Leading starts the next item with the comma; trailing ends the previous item with it; preserve keeps its source side of the line break. A comment before a comma can keep it on the next line.",
+      "description": "Placement of an existing comma relative to a line break in a parameter list. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "trailing"
     },
 
     "break_after_parameter_override": {
       "type": "boolean",
-      "description": "Start the instance name on a new line after the closing parenthesis of its parameter override list.",
+      "description": "Start the instance name on a new line after the closing parenthesis of the parameter override list. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     },
 
@@ -323,19 +323,19 @@
           "$ref": "#/definitions/alignmentGroupBoundary"
         }
       ],
-      "description": "Rule determining where an alignment group ends. Blank-lines splits at an empty source line; separator-comments splits at a standalone comment line; the combined value uses both; none keeps the existing grouping across them.",
+      "description": "Rule determining where an alignment group ends. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "none"
     },
 
     "port_declarations_right_align_packed_dimensions": {
       "type": "boolean",
-      "description": "Right-align packed dimension cells in grouped ANSI port declarations, so their closing brackets share a column.",
+      "description": "Right-align packed dimensions in port declarations. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     },
 
     "port_declarations_right_align_unpacked_dimensions": {
       "type": "boolean",
-      "description": "Right-align unpacked dimension cells in grouped ANSI port declarations, so their closing brackets share a column.",
+      "description": "Right-align unpacked dimensions in port declarations. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     },
 
@@ -345,7 +345,7 @@
           "$ref": "#/definitions/dimensionSpacing"
         }
       ],
-      "description": "Whitespace between adjacent packed dimensions in a declaration. Preserve keeps the presence of source whitespace, normalized to one space.",
+      "description": "Whitespace between adjacent packed dimensions in a declaration. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "compact"
     },
 
@@ -355,7 +355,7 @@
           "$ref": "#/definitions/dimensionSpacing"
         }
       ],
-      "description": "Whitespace between a declared name and its first unpacked dimension. Preserve keeps the presence of source whitespace, normalized to one space.",
+      "description": "Whitespace between a declared name and its first unpacked dimension. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "compact"
     },
 
@@ -365,7 +365,7 @@
           "$ref": "#/definitions/parenPadding"
         }
       ],
-      "description": "Spacing at the edges of a nonempty expression inside a named port connection.",
+      "description": "Spacing at the edges of an expression inside a named port connection. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "compact"
     },
 
@@ -375,25 +375,25 @@
           "$ref": "#/definitions/parenPadding"
         }
       ],
-      "description": "Spacing at the edges of a nonempty expression inside a named parameter override.",
+      "description": "Spacing at the edges of an expression inside a named parameter override. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": "compact"
     },
 
     "compact_indexing_and_selections": {
       "type": "boolean",
-      "description": "Use compact binary operators and range colons inside indexes and selections; when false, add spaces around them. Unary operators and declaration dimensions are unaffected.",
+      "description": "Use compact expressions inside indexes and selections. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": true
     },
 
     "class_parameter_space": {
       "type": "boolean",
-      "description": "Insert a space before # in parameterized class typedefs. Other parameterized type uses and module instantiations are unaffected.",
+      "description": "Insert a space before # in parameterized class typedefs. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     },
 
     "expand_coverpoints": {
       "type": "boolean",
-      "description": "Expand simple covergroups containing coverpoints and bins into header, coverpoint, bin and closing lines. Covergroups with other body constructs remain source-preserved.",
+      "description": "Always expand coverpoints. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     },
 
@@ -405,7 +405,7 @@
 
     "wrap_end_else_clauses": {
       "type": "boolean",
-      "description": "Place a block-closing end and the following else on separate lines.",
+      "description": "Place end and else clauses on separate lines. Not implemented yet: accepted and stored, but has no effect on formatting.",
       "default": false
     }
   },

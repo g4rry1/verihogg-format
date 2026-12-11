@@ -95,9 +95,7 @@ inter-token whitespace. Structural and mandatory breaks remain active, and
 break prohibitions and preformatted alignment take precedence. Search limits
 use the same fallback.
 
-All style switches below affect formatting in their supported constructs.
-Simple distribution constraints and covergroups are formatted when their
-options are enabled; other forms retain the source-preserving fallback.
+The style options below are reserved and do not affect formatting yet.
 
 Alignment options:
   Policies (align | flush-left | preserve | infer, default: infer):
@@ -262,11 +260,10 @@ FormatArgsBinder::FormatArgsBinder() {
              {.name = "--class_member_variable_alignment",
               .description = "Alignment of class member variables",
               .values = kAlignmentPolicyValues});
-  add_choice(
-      app_, distribution_items_alignment_,
-      {.name = "--distribution_items_alignment",
-       .description = "Alignment of weighted items in simple dist constraints",
-       .values = kAlignmentPolicyValues});
+  add_choice(app_, distribution_items_alignment_,
+             {.name = "--distribution_items_alignment",
+              .description = "Alignment of distribution items",
+              .values = kAlignmentPolicyValues});
 
   add_choice(
       app_, module_body_indentation_,
@@ -356,7 +353,7 @@ FormatArgsBinder::FormatArgsBinder() {
   add_negatable_flag(app_, "--class_parameter_space", class_parameter_space_,
                      "Insert a space before # in parameterized class typedefs");
   add_negatable_flag(app_, "--expand_coverpoints", expand_coverpoints_,
-                     "Expand simple covergroups containing coverpoints");
+                     "Always expand coverpoints");
   add_negatable_flag(app_, "--try_wrap_long_lines", try_wrap_long_lines_,
                      "Optimize long-line wrapping; otherwise retain original "
                      "inter-token whitespace on overflowing lines");
