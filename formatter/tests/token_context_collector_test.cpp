@@ -31,8 +31,8 @@ using Kind = slang::syntax::SyntaxKind;
   return {};
 }
 
-[[nodiscard]] auto contains(const std::vector<Kind>& context,
-                            Kind kind) -> bool {
+[[nodiscard]] auto contains(const std::vector<Kind>& context, Kind kind)
+    -> bool {
   return std::ranges::find(context, kind) != context.end();
 }
 
@@ -303,6 +303,68 @@ TEST(TokenContextCollectorTest, ParsesConditionalTopLevelModule) {
                        Kind::ModuleDeclaration));
   EXPECT_TRUE(contains(contextFor(contextualized, "inactive_value"),
                        Kind::ModuleDeclaration));
+}
+
+TEST(TokenContextCollectorTest, ParsesIndependentConditionalGroups) {
+  constexpr std::string_view source =
+      "module m; initial begin\n"
+      "`ifdef FIRST\n"
+      "if (a) first_active = 1;\n"
+      "`else\n"
+      "if (b) first_inactive = 2;\n"
+      "`endif\n"
+      "`ifdef SECOND\n"
+      "if (c) second_active = 3;\n"
+      "`else\n"
+      "if (d) second_inactive = 4;\n"
+      "`endif\n"
+      "end endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto lines =
+      format::TreeUnwrapper(tokens, format::FormatStyle::defaults(), source)
+          .unwrap();
+  const auto contextualized = format::collectTokenContexts(lines, source);
+
+  for (const std::string_view name :
+       {"first_active", "first_inactive", "second_active", "second_inactive"}) {
+    const auto context = contextFor(contextualized, name);
+    EXPECT_TRUE(contains(context, Kind::ConditionalStatement)) << name;
+    EXPECT_TRUE(contains(context, Kind::ModuleDeclaration)) << name;
+  }
+}
+
+TEST(TokenContextCollectorTest, InactiveAdjacentIfNodesKeepSeparateSpans) {
+  constexpr std::string_view source =
+      "module m; initial begin\n"
+      "`ifdef FEATURE\n"
+      "if (a) active_value = 1;\n"
+      "`else\n"
+      "if (b) first_inactive = 2;\n"
+      "if (c) second_inactive = 3;\n"
+      "`endif\n"
+      "end endmodule\n";
+  LexContext ctx;
+  const auto tokens = ctx.lex_string(source);
+  const auto lines =
+      format::TreeUnwrapper(tokens, format::FormatStyle::defaults(), source)
+          .unwrap();
+  const auto contextualized = format::collectTokenContexts(lines, source);
+  const auto* first = tokenFor(contextualized, "first_inactive");
+  const auto* second = tokenFor(contextualized, "second_inactive");
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  const auto ifAncestor = [](const format::FormatToken& token) {
+    return std::ranges::find_if(token.syntax_ancestors, [](const auto& node) {
+      return node.kind == Kind::ConditionalStatement;
+    });
+  };
+  const auto first_if = ifAncestor(*first);
+  const auto second_if = ifAncestor(*second);
+  ASSERT_NE(first_if, first->syntax_ancestors.end());
+  ASSERT_NE(second_if, second->syntax_ancestors.end());
+  EXPECT_NE(*first_if, *second_if);
+  EXPECT_LT(first_if->end, second_if->start);
 }
 
 }  // namespace
