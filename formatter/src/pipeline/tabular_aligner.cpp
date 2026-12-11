@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <ranges>
 #include <string_view>
@@ -27,7 +28,7 @@ struct AlignmentCell {
 
 using AlignmentRow = std::vector<AlignmentCell>;
 
-enum class AlignmentContext {
+enum class AlignmentContext : std::uint8_t {
   kOther,
   kAnsiPort,
   kFormalParameter,
@@ -138,8 +139,8 @@ struct AlignmentGroup {
 }
 
 [[nodiscard]] static auto starts_new_alignment_group(
-    const UnwrappedLine<FormatToken>& line,
-    AlignmentGroupBoundary boundary) -> bool {
+    const UnwrappedLine<FormatToken>& line, AlignmentGroupBoundary boundary)
+    -> bool {
   if (line.tokens.empty() || boundary == AlignmentGroupBoundary::kNone) {
     return false;
   }
@@ -362,8 +363,8 @@ struct AlignmentGroup {
 }
 
 [[nodiscard]] static auto has_comment(
-    const std::vector<UnwrappedLine<FormatToken>>& lines,
-    size_t line_idx) -> bool {
+    const std::vector<UnwrappedLine<FormatToken>>& lines, size_t line_idx)
+    -> bool {
   const size_t next_idx = line_idx + 1;
   if (next_idx >= lines.size()) {
     return false;
@@ -412,8 +413,8 @@ struct AlignmentGroup {
 
 [[nodiscard]] static auto gap_before_column(
     const AlignmentGroup& group,
-    const std::vector<UnwrappedLine<FormatToken>>& lines,
-    size_t column_index) -> size_t {
+    const std::vector<UnwrappedLine<FormatToken>>& lines, size_t column_index)
+    -> size_t {
   if (group.policy == PartitionPolicy::kAssignmentAlignment) {
     return kMinSpacesBeforeAssignment;
   }
@@ -449,8 +450,8 @@ struct AlignmentGroup {
 }
 
 [[nodiscard]] static auto dimension_cell_width(
-    const std::vector<FormatToken>& tokens,
-    const AlignmentCell& cell) -> size_t {
+    const std::vector<FormatToken>& tokens, const AlignmentCell& cell)
+    -> size_t {
   size_t end = cell.end_idx;
   while (end > cell.start_idx && is_suffix_token(tokens.at(end - 1))) {
     --end;
@@ -490,8 +491,8 @@ struct AlignmentGroup {
 }
 
 [[nodiscard]] static auto named_close_index(
-    const std::vector<FormatToken>& tokens,
-    size_t open_index) -> std::optional<size_t> {
+    const std::vector<FormatToken>& tokens, size_t open_index)
+    -> std::optional<size_t> {
   size_t depth = 0;
   for (size_t i = open_index; i < tokens.size(); ++i) {
     if (tokens.at(i).token.kind == slang::parsing::TokenKind::OpenParenthesis) {
@@ -567,9 +568,10 @@ static void apply_group(AlignmentGroup& group,
     for (size_t row_i = 0; row_i < group.line_indices.size(); ++row_i) {
       const auto& tokens = lines.at(group.line_indices.at(row_i)).tokens;
       const size_t open = group.table.at(row_i).at(1).start_idx;
-      closing_indices.at(row_i) = named_close_index(tokens, open);
-      if (closing_indices.at(row_i)) {
-        const size_t close = *closing_indices.at(row_i);
+      const auto close_index = named_close_index(tokens, open);
+      closing_indices.at(row_i) = close_index;
+      if (close_index.has_value()) {
+        const size_t close = close_index.value();
         closing_prefixes.at(row_i) = range_width(tokens, open, close) +
                                      tokens.at(close).before.spaces_required;
         max_closing_prefix =
@@ -651,8 +653,9 @@ static void apply_group(AlignmentGroup& group,
         }
       }
     }
-    if (closing_indices.at(row_i)) {
-      auto& close = tokens.at(*closing_indices.at(row_i));
+    const auto close_index = closing_indices.at(row_i);
+    if (close_index.has_value()) {
+      auto& close = tokens.at(close_index.value());
       close.before.spaces_required +=
           max_closing_prefix - closing_prefixes.at(row_i);
     }

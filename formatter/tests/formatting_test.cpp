@@ -202,8 +202,8 @@ TEST_F(FormattingTest, ModuleCommaPlacementOptionsAreIndependent) {
   const auto formattedTokens = formattedContext.lex_string(leadingParameters);
   ASSERT_EQ(originalTokens.size(), formattedTokens.size());
   for (size_t i = 0; i < originalTokens.size(); ++i) {
-    EXPECT_EQ(originalTokens[i].kind, formattedTokens[i].kind);
-    EXPECT_EQ(originalTokens[i].rawText(), formattedTokens[i].rawText());
+    EXPECT_EQ(originalTokens.at(i).kind, formattedTokens.at(i).kind);
+    EXPECT_EQ(originalTokens.at(i).rawText(), formattedTokens.at(i).rawText());
   }
 }
 

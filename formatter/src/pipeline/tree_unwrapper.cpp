@@ -611,8 +611,8 @@ class SVParser {
 
   // Skip an unsupported block using the same delimiter table as the normal
   // parser. Inner blocks cannot terminate the outer unsupported block.
-  [[nodiscard]] auto findPairedEnd(size_t start,
-                                   TK close) const -> std::optional<size_t> {
+  [[nodiscard]] auto findPairedEnd(size_t start, TK close) const
+      -> std::optional<size_t> {
     std::vector<TK> expected{close};
     for (size_t i = start + 1;
          i < tokens_.size() && tokens_[i].kind != TK::EndOfFile; ++i) {
@@ -777,11 +777,14 @@ class SVParser {
   [[nodiscard]] auto scanDistributionConstraint() const
       -> std::optional<DistributionConstraint> {
     size_t i = pos_;
-    if (i + 5 >= tokens_.size() || tokens_[i++].kind != TK::ConstraintKeyword ||
-        tokens_[i++].kind != TK::Identifier ||
-        tokens_[i++].kind != TK::OpenBrace) {
+    constexpr size_t kMinimumRemainingTokens = 5;
+    if (i + kMinimumRemainingTokens >= tokens_.size() ||
+        tokens_[i].kind != TK::ConstraintKeyword ||
+        tokens_[i + 1].kind != TK::Identifier ||
+        tokens_[i + 2].kind != TK::OpenBrace) {
       return std::nullopt;
     }
+    i += 3;
     const size_t expression_start = i;
     for (; i < tokens_.size() && tokens_[i].kind != TK::DistKeyword; ++i) {
       if (tokens_[i].kind == TK::EndOfFile ||
@@ -893,21 +896,25 @@ class SVParser {
   [[nodiscard]] auto scanSimpleCovergroup() const
       -> std::optional<SimpleCovergroup> {
     size_t i = pos_;
-    if (i + 3 >= tokens_.size() || tokens_[i++].kind != TK::CoverGroupKeyword ||
-        tokens_[i++].kind != TK::Identifier ||
-        tokens_[i].kind != TK::Semicolon) {
+    constexpr size_t kMinimumRemainingTokens = 3;
+    if (i + kMinimumRemainingTokens >= tokens_.size() ||
+        tokens_[i].kind != TK::CoverGroupKeyword ||
+        tokens_[i + 1].kind != TK::Identifier ||
+        tokens_[i + 2].kind != TK::Semicolon) {
       return std::nullopt;
     }
     SimpleCovergroup scan;
-    scan.header_end = i++;
+    scan.header_end = i + 2;
+    i += 3;
     while (i < tokens_.size() && tokens_[i].kind != TK::EndGroupKeyword) {
       if (i + 2 < tokens_.size() && tokens_[i].kind == TK::Identifier &&
           tokens_[i + 1].kind == TK::Colon) {
         i += 2;
       }
-      if (i >= tokens_.size() || tokens_[i++].kind != TK::CoverPointKeyword) {
+      if (i >= tokens_.size() || tokens_[i].kind != TK::CoverPointKeyword) {
         return std::nullopt;
       }
+      ++i;
       SimpleCoverpoint point;
       size_t parentheses = 0;
       for (; i < tokens_.size(); ++i) {
@@ -1157,8 +1164,9 @@ class SVParser {
     block_stack_ = state.block_stack;
   }
 
-  [[nodiscard]] auto structuralStateCompatible(
-      const ParserState& lhs, const ParserState& rhs) const -> bool {
+  [[nodiscard]] auto structuralStateCompatible(const ParserState& lhs,
+                                               const ParserState& rhs) const
+      -> bool {
     return lhs.indent_level == rhs.indent_level &&
            lhs.block_stack == rhs.block_stack;
   }

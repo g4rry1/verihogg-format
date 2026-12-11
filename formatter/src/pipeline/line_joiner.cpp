@@ -82,8 +82,9 @@ enum class HeaderKind : uint8_t { kNone, kStatement, kIf, kElseIf, kElse };
   return std::nullopt;
 }
 
-[[nodiscard]] auto sharesOwner(
-    const Line& line, const FormatToken::SyntaxAncestor& owner) -> bool {
+[[nodiscard]] auto sharesOwner(const Line& line,
+                               const FormatToken::SyntaxAncestor& owner)
+    -> bool {
   return !line.tokens.empty() &&
          std::ranges::find(line.tokens.front().syntax_ancestors, owner) !=
              line.tokens.front().syntax_ancestors.end();

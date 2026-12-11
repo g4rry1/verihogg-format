@@ -121,8 +121,8 @@ struct FormatToken {
     slang::syntax::SyntaxKind kind;
     size_t start;
     size_t end;
-    [[nodiscard]] auto operator==(const SyntaxAncestor&) const -> bool =
-                                                                      default;
+    [[nodiscard]] auto operator==(const SyntaxAncestor&) const
+        -> bool = default;
   };
   // CST ancestors from the closest node outward. Values outlive the temporary
   // SyntaxTree; an empty list means no reliable CST match was found.
@@ -139,14 +139,16 @@ struct FormatToken {
   size_t nesting_level = 0;
 };
 
-[[nodiscard]] inline auto hasSyntaxAncestor(
-    const FormatToken& token, slang::syntax::SyntaxKind kind) -> bool {
+[[nodiscard]] inline auto hasSyntaxAncestor(const FormatToken& token,
+                                            slang::syntax::SyntaxKind kind)
+    -> bool {
   return std::ranges::find(token.syntax_context, kind) !=
          token.syntax_context.end();
 }
 
-[[nodiscard]] inline auto hasDirectSyntaxParent(
-    const FormatToken& token, slang::syntax::SyntaxKind kind) -> bool {
+[[nodiscard]] inline auto hasDirectSyntaxParent(const FormatToken& token,
+                                                slang::syntax::SyntaxKind kind)
+    -> bool {
   return !token.syntax_context.empty() && token.syntax_context.front() == kind;
 }
 

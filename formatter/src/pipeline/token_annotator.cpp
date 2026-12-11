@@ -149,8 +149,8 @@ auto TokenAnnotator::matchBrackets(gsl::span<FormatToken> tokens) const
 // ---------------------------------------------------------------------------
 
 auto TokenAnnotator::determineTokenTypes(
-    gsl::span<FormatToken> tokens,
-    std::optional<size_t> label_colon) const -> void {
+    gsl::span<FormatToken> tokens, std::optional<size_t> label_colon) const
+    -> void {
   std::stack<Context> ctx;
   ctx.push(Context::kTopLevel);
 
@@ -515,18 +515,33 @@ auto TokenAnnotator::determineTokenTypes(
             std::ranges::equal(
                 tokens.first(i), kEmptyOverridePrefix, {},
                 [](const FormatToken& token) { return token.token.kind; });
-        if (hasDirectSyntaxParent(ft, SK::InstanceName)) {
-          ft.type = TokenType::kInstanceName;
-        } else if (hasDirectSyntaxParent(ft, SK::NamedPortConnection)) {
-          ft.type = TokenType::kPortName;
-        } else if (hasDirectSyntaxParent(ft, SK::NamedParamAssignment)) {
-          ft.type = TokenType::kParameterName;
-        } else if (hasDirectSyntaxParent(ft, SK::Declarator) &&
-                   (hasSyntaxAncestor(ft, SK::ImplicitAnsiPort) ||
-                    hasSyntaxAncestor(ft, SK::ExplicitAnsiPort))) {
-          ft.type = TokenType::kPortName;
-        } else if (hasDirectSyntaxParent(ft, SK::HierarchyInstantiation)) {
-          ft.type = TokenType::kTypeName;
+        std::optional<TokenType> syntax_role;
+        if (!ft.syntax_context.empty()) {
+          switch (ft.syntax_context.front()) {
+            case SK::InstanceName:
+              syntax_role = TokenType::kInstanceName;
+              break;
+            case SK::NamedPortConnection:
+              syntax_role = TokenType::kPortName;
+              break;
+            case SK::NamedParamAssignment:
+              syntax_role = TokenType::kParameterName;
+              break;
+            case SK::Declarator:
+              if (hasSyntaxAncestor(ft, SK::ImplicitAnsiPort) ||
+                  hasSyntaxAncestor(ft, SK::ExplicitAnsiPort)) {
+                syntax_role = TokenType::kPortName;
+              }
+              break;
+            case SK::HierarchyInstantiation:
+              syntax_role = TokenType::kTypeName;
+              break;
+            default:
+              break;
+          }
+        }
+        if (syntax_role.has_value()) {
+          ft.type = syntax_role.value();
         } else if (next_is_module_name) {
           ft.type = TokenType::kModuleName;
         } else if ((i == 1 &&
@@ -1117,8 +1132,9 @@ struct AnnotationFailure {
   return false;
 }
 
-[[nodiscard]] auto validateLine(const UnwrappedLine<slang::parsing::Token>&
-                                    line) -> std::optional<AnnotationFailure> {
+[[nodiscard]] auto validateLine(
+    const UnwrappedLine<slang::parsing::Token>& line)
+    -> std::optional<AnnotationFailure> {
   std::vector<TK> bracket_stack;
   std::vector<std::pair<size_t, slang::SourceLocation>> questions;
   for (size_t i = 0; i < line.tokens.size(); ++i) {
@@ -1183,8 +1199,8 @@ struct AnnotationFailure {
 }
 
 [[nodiscard]] auto canResumeAt(const UnwrappedLine<FormatToken>& line,
-                               std::string_view source,
-                               size_t failed_offset) -> bool {
+                               std::string_view source, size_t failed_offset)
+    -> bool {
   if (line.is_opaque || line.tokens.empty()) {
     return false;
   }

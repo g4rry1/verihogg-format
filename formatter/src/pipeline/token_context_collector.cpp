@@ -111,8 +111,8 @@ struct ParseRegion {
 
 auto maskRange(std::string& text, size_t first, size_t last) -> void {
   for (size_t i = first; i < last && i < text.size(); ++i) {
-    if (text[i] != '\n' && text[i] != '\r') {
-      text[i] = ' ';
+    if (text.at(i) != '\n' && text.at(i) != '\r') {
+      text.at(i) = ' ';
     }
   }
 }
@@ -120,8 +120,8 @@ auto maskRange(std::string& text, size_t first, size_t last) -> void {
 [[nodiscard]] auto sourceVariant(
     std::string_view source, const std::vector<Group>& groups,
     const std::vector<std::pair<size_t, size_t>>& directive_lines,
-    const std::vector<size_t>& choices,
-    const ParseRegion& region) -> std::string {
+    const std::vector<size_t>& choices, const ParseRegion& region)
+    -> std::string {
   std::string result(source.substr(region.start, region.end - region.start));
   const auto maskLocal = [&](size_t first, size_t last) {
     if (last > region.start && first < region.end) {
@@ -133,11 +133,12 @@ auto maskRange(std::string& text, size_t first, size_t last) -> void {
     maskLocal(first, last);
   }
   for (size_t group_index = 0; group_index < groups.size(); ++group_index) {
-    const auto& branches = groups[group_index].branches;
+    const auto& branches = groups.at(group_index).branches;
     for (size_t branch_index = 0; branch_index < branches.size();
          ++branch_index) {
-      if (branch_index != choices[group_index]) {
-        maskLocal(branches[branch_index].start, branches[branch_index].end);
+      if (branch_index != choices.at(group_index)) {
+        maskLocal(branches.at(branch_index).start,
+                  branches.at(branch_index).end);
       }
     }
   }
@@ -166,8 +167,9 @@ using TokenIndex = std::map<size_t, std::vector<FormatToken*>>;
   for (size_t group_index = 0; group_index < groups.size(); ++group_index) {
     size_t best_count = 0;
     for (size_t branch_index = 0;
-         branch_index < groups[group_index].branches.size(); ++branch_index) {
-      const auto& branch = groups[group_index].branches[branch_index];
+         branch_index < groups.at(group_index).branches.size();
+         ++branch_index) {
+      const auto& branch = groups.at(group_index).branches.at(branch_index);
       size_t count = 0;
       for (auto it = index.lower_bound(branch.start);
            it != index.end() && it->first < branch.end; ++it) {
@@ -178,7 +180,7 @@ using TokenIndex = std::map<size_t, std::vector<FormatToken*>>;
       }
       if (count > best_count) {
         best_count = count;
-        choices[group_index] = branch_index;
+        choices.at(group_index) = branch_index;
       }
     }
   }
@@ -270,8 +272,9 @@ auto collectRegions(const slang::syntax::SyntaxNode& node,
   ancestors.pop_back();
 }
 
-[[nodiscard]] auto collectFromOriginalTree(
-    std::string_view source, TokenIndex& index) -> std::vector<ParseRegion> {
+[[nodiscard]] auto collectFromOriginalTree(std::string_view source,
+                                           TokenIndex& index)
+    -> std::vector<ParseRegion> {
   slang::SourceManager source_manager;
   const auto buffer = source_manager.assignText(source);
   auto tree = slang::syntax::SyntaxTree::fromBuffer(buffer, source_manager);
@@ -310,9 +313,8 @@ auto collectTokenContexts(
   result.reserve(lines.size());
   for (const auto& line : lines) {
     result.push_back(line.map([](const Token& token) -> FormatToken {
-      return FormatToken{.token = token,
-                         .syntax_context = {},
-                         .syntax_ancestors = {}};
+      return FormatToken{
+          .token = token, .syntax_context = {}, .syntax_ancestors = {}};
     }));
   }
   if (source.empty()) {
@@ -346,7 +348,7 @@ auto collectTokenContexts(
   std::set<std::tuple<size_t, size_t, Kind, std::vector<size_t>>>
       parsed_variants;
   for (size_t group_index = 0; group_index < groups.size(); ++group_index) {
-    const Group& group = groups[group_index];
+    const Group& group = groups.at(group_index);
     std::vector<const ParseRegion*> candidates;
     for (const auto& region : regions) {
       if (region.start <= group.start && region.end >= group.end &&
@@ -357,12 +359,12 @@ auto collectTokenContexts(
     ParseRegion conditional_region;
     if (candidates.empty()) {
       size_t enclosing = group_index;
-      while (groups[enclosing].parent != enclosing) {
-        enclosing = groups[enclosing].parent;
+      while (groups.at(enclosing).parent != enclosing) {
+        enclosing = groups.at(enclosing).parent;
       }
-      if (groups[enclosing].nesting_level == 0) {
-        conditional_region = {.start = groups[enclosing].start,
-                              .end = groups[enclosing].end,
+      if (groups.at(enclosing).nesting_level == 0) {
+        conditional_region = {.start = groups.at(enclosing).start,
+                              .end = groups.at(enclosing).end,
                               .kind = Kind::CompilationUnit,
                               .outer_ancestors = {}};
         candidates.push_back(&conditional_region);
@@ -374,17 +376,17 @@ auto collectTokenContexts(
                       });
     for (size_t branch_index = 0; branch_index < group.branches.size();
          ++branch_index) {
-      const Branch& branch = group.branches[branch_index];
+      const Branch& branch = group.branches.at(branch_index);
       if (!branchNeedsContext(branch, index)) {
         continue;
       }
       std::vector<size_t> choices = default_choices;
-      choices[group_index] = branch_index;
+      choices.at(group_index) = branch_index;
       size_t child = group_index;
-      while (groups[child].parent != child) {
-        const Group& group = groups[child];
+      while (groups.at(child).parent != child) {
+        const Group& group = groups.at(child);
         child = group.parent;
-        choices[child] = group.parent_branch;
+        choices.at(child) = group.parent_branch;
       }
       for (const ParseRegion* region : candidates) {
         if (!branchNeedsContext(branch, index)) {
